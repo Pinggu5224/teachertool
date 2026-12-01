@@ -7,7 +7,7 @@
 <meta name="author" content="Kang SeongHo">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="../lib/xlsx.full.min.js" defer></script>
 <script src="../lib/jszip.min.js" defer></script>
 <script src="../lib/html2canvas.min.js" defer></script>
@@ -387,12 +387,26 @@ body.drawer-wide::after{content:"";position:fixed;inset:0;background:rgba(25,30,
 .blk .rz{position:absolute;right:calc(-11px*var(--inv,1));bottom:calc(-11px*var(--inv,1));width:calc(22px*var(--inv,1));height:calc(22px*var(--inv,1));border-radius:calc(4px*var(--inv,1));background:var(--accent);border:calc(2px*var(--inv,1)) solid #fff;cursor:nwse-resize;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .blk-tag{position:absolute;left:0;top:calc(-20px*var(--inv,1));font-size:calc(12px*var(--inv,1));font-weight:700;color:var(--accent);background:#fff;padding:0 calc(4px*var(--inv,1));border-radius:calc(4px*var(--inv,1));display:none;white-space:nowrap}
 .blk.ed:hover .blk-tag,.blk.ed.sel .blk-tag{display:block}
+.blk.fill>.blk-c{width:100%;height:100%}
+.blk.fill .sheet-in{width:100%;height:100%}
+.blk.fill .sheet-in .room{flex:1;width:100%;min-height:0}
+.blk.fill .room .cols{flex:1;width:100%;justify-content:space-around;align-items:stretch}
+.blk.fill .room .col{justify-content:space-around}
+.blk.fill .room .grps{flex:1;width:100%;justify-content:space-around;align-content:space-around}
+.blk.fill .roster-in{height:100%;display:flex;flex-direction:column}
+.blk.fill .rcols{flex:1;min-height:0;align-items:stretch}
+.blk.fill .rtbl{flex:1;height:100%}
 .roster-in .rt{font-weight:900;font-size:1.15em;text-align:center;margin-bottom:.4em}
 .rcols{display:flex;gap:1em;align-items:flex-start}
 .rtbl{border-collapse:collapse}
 .rtbl th,.rtbl td{border:.06em solid #8a867c;padding:.2em .65em;text-align:center;line-height:1.35}
 .rtbl th{background:#efede7;font-weight:700;font-size:.9em}
 .rtbl td.n{min-width:4.6em;font-weight:500}
+.blk[data-b="memo"] .blk-c{width:100%}
+.blk[data-b="memo"] .memo-in{width:auto}
+.blk .rz.rz-e{top:50%;bottom:auto;right:calc(-8px*var(--inv,1));width:calc(14px*var(--inv,1));height:calc(40px*var(--inv,1));transform:translateY(-50%);cursor:ew-resize}
+.blk .rz.rz-s{left:50%;right:auto;bottom:calc(-8px*var(--inv,1));width:calc(40px*var(--inv,1));height:calc(14px*var(--inv,1));transform:translateX(-50%);cursor:ns-resize}
+.blk[data-b="memo"] .blk-c,.blk[data-b="memo"] .memo-in{box-sizing:border-box}
 .memo-in{width:24em;min-height:3.2em;padding:.8em 1.1em;border:.08em solid #8a867c;border-radius:.6em;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
 .memo-in.ph{color:#aaa;border-style:dashed}
 details.more-opt summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--muted)}
@@ -692,17 +706,18 @@ details.more-opt .field{margin-top:10px}
         <label class="ck"><input type="checkbox" data-blk="memo"> 선생님이 남길 말</label>
       </div>
       <div class="field" id="prMemoF"><label for="prMemo">남길 말</label><textarea id="prMemo" class="paste" rows="4" placeholder="예) 새 짝과 서로 인사해요. 한 달 동안 이 자리로 앉습니다."></textarea></div>
-      <div class="field prsel" id="prSelF"><span class="lab">고른 칸 크기 · <b id="prSelName"></b></span>
+      <div class="field prsel" id="prSelF"><span class="lab"><span id="prSelLab">고른 칸 크기</span> · <b id="prSelName"></b></span>
         <div class="range-row"><input type="range" id="prSize" min="10" max="100" step="1"><output id="prSizeOut"></output></div>
       </div>
-      <p class="note" style="margin:0">미리보기에서 칸을 <b>끌어서 옮기고</b>, 오른쪽 아래 <b>모서리를 끌어 크기</b>를 바꿔요.</p>
+      <p class="note" style="margin:0">미리보기에서 칸을 <b>끌어서 옮기고</b>, 오른쪽 아래 <b>모서리를 끌어 크기</b>를 바꿔요. 칸을 누르면 손잡이가 나와요. <b>오른쪽 변은 가로, 아래 변은 세로, 모서리는 둘 다</b> 늘려요. 남길 말 글자 크기는 칸을 누른 뒤 위 슬라이더로 바꿔요.</p>
       <button class="btn sm" id="prAuto">처음 배치로 되돌리기</button>
       <details class="more-opt"><summary>자세한 설정</summary>
         <div class="field"><span class="lab">자리표에 표시</span>
           <label class="ck"><input type="checkbox" id="prNum"> 출석번호</label>
           <label class="ck"><input type="checkbox" id="prSeat"> 자리 번호</label>
           <label class="ck"><input type="checkbox" id="prSex"> 성별 색</label></div>
-        <div class="field"><span class="lab">명렬표</span><div class="seg" id="prRCols"><button data-v="1">한 줄로</button><button data-v="2">두 줄로 나눠서</button></div></div>
+        <div class="field"><span class="lab">명렬표</span><div class="seg" id="prRCols"><button data-v="1">한 줄로</button><button data-v="2">두 줄로 나눠서</button></div>
+          <label class="ck"><input type="checkbox" id="prRSeat"> 자리 번호 칸 넣기</label></div>
       </details>
       <div class="row" style="margin-top:auto">
         <button class="btn primary" id="prGo">인쇄하기</button>
@@ -777,7 +792,7 @@ function defaults(){return{
   opts:{noSex:false,boyColor:'#3a6ad6',girlColor:'#d4467a',sexMode:'any',avoidPartner:true,avoidSeat:true,histN:1,emptyAt:'back',reveal:'all',sexColor:true,showNum:true,showSeatNo:true},
   secret:{bundan:{},modum:{},armed:false},
   history:[],
-  print:{orient:'landscape',view:'student',showNum:true,showSeatNo:false,sexColor:false,title:'',date:'',memo:'',rcols:1,on:{seat:true,roster:true,memo:true},blocks:{}}
+  print:{orient:'landscape',view:'student',showNum:true,showSeatNo:false,sexColor:false,title:'',date:'',memo:'',rcols:1,rosterSeat:false,on:{seat:true,roster:true,memo:true},blocks:{}}
 }}
 function merge(d,s){for(const k in s){const a=d[k],b=s[k];if(b&&typeof b==='object'&&!Array.isArray(b)&&a&&typeof a==='object'&&!Array.isArray(a))merge(a,b);else d[k]=b}return d}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return merge(defaults(),s)}catch(e){}return defaults()}
@@ -1851,16 +1866,19 @@ function openPrint(){
   if(p.orient!=='landscape'){p.orient='landscape';p.blocks={}}// 출력 창은 늘 가로 용지로 시작
   p.view=S.view;// 출력 방향은 지금 화면 방향으로 시작하고, 출력 창에서 학생 쪽/교사 쪽을 골라요
   $('#prTitle').value=p.title;$('#prDate').value=p.date;$('#prMemo').value=p.memo||'';
-  $('#prNum').checked=p.showNum;$('#prSeat').checked=p.showSeatNo;$('#prSex').checked=p.sexColor;
+  $('#prNum').checked=p.showNum;$('#prRSeat').checked=!!p.rosterSeat;$('#prSeat').checked=p.showSeatNo;$('#prSex').checked=p.sexColor;
   $('#prSex').closest('label').hidden=NS();
   ui.prSel=null;$('#printModal').hidden=false;
   renderPaper();
+  document.fonts?.ready.then(()=>{if(!$('#printModal').hidden)renderPaper()});
 }
 function rosterTableHTML(cols){
   const a=cleanAssign(S.mode,cur()),by={},seatNo={};
   seatsOf(S.mode).forEach(s=>by[s.key]=s);for(const k in a)seatNo[a[k]]=by[k].no;
   const st=sorted(),per=Math.ceil(st.length/cols);
-  const tbl=list=>`<table class="rtbl"><thead><tr><th>번호</th><th>이름</th><th>자리</th></tr></thead><tbody>${list.map(s=>`<tr><td>${s.num??''}</td><td class="n">${esc(s.name)}</td><td>${seatNo[s.id]??''}</td></tr>`).join('')}</tbody></table>`;
+  // 자리 번호 칸은 고른 경우에만 (기본은 번호·이름만)
+  const sn=!!S.print.rosterSeat;
+  const tbl=list=>`<table class="rtbl"><thead><tr><th>번호</th><th>이름</th>${sn?'<th>자리</th>':''}</tr></thead><tbody>${list.map(s=>`<tr><td>${s.num??''}</td><td class="n">${esc(s.name)}</td>${sn?`<td>${seatNo[s.id]??''}</td>`:''}</tr>`).join('')}</tbody></table>`;
   let h='<div class="roster-in"><div class="rt">명렬표</div><div class="rcols">';
   for(let i=0;i<cols;i++)h+=tbl(st.slice(i*per,(i+1)*per));
   return h+'</div></div>';
@@ -1870,12 +1888,13 @@ function blockInner(b,edit){
   if(b==='seat')return `<div class="sheet-in"><h1>${esc(p.title)}</h1><div class="sub">${esc(p.date)}</div>${boardHTML({mode:S.mode,assign:cleanAssign(S.mode,cur()),view:p.view,showNum:p.showNum,showSeatNo:p.showSeatNo,sexColor:p.sexColor,cls:'print'})}</div>`;
   if(b==='roster')return rosterTableHTML(p.rcols);
   const t=(p.memo||'').trim();
-  return t?`<div class="memo-in">${esc(t).replace(/\n/g,'<br>')}</div>`:`<div class="memo-in ph">${edit?'왼쪽 ‘남길 말’ 칸에 적으면 여기에 나와요.':''}</div>`;
+  const mh=S.print.blocks.memo?.h;
+  return t?`<div class="memo-in"${mh?` style="min-height:${mh}px"`:''}>${esc(t).replace(/\n/g,'<br>')}</div>`:`<div class="memo-in ph">${edit?'왼쪽 ‘남길 말’ 칸에 적으면 여기에 나와요.':''}</div>`;
 }
 const shownBlks=edit=>BLKS.filter(b=>S.print.on[b]&&(b!=='memo'||edit||(S.print.memo||'').trim()));
 function pageHTML(edit){
   const {iw,ih}=pgSize(),P=S.print.blocks;
-  return `<div class="pg" style="width:${iw}px;height:${ih}px">`+shownBlks(edit).map(b=>`<div class="blk${edit?' ed':''}${edit&&ui.prSel===b?' sel':''}" data-b="${b}" style="left:${P[b].x}px;top:${P[b].y}px;width:${P[b].w}px"><div class="blk-c" style="font-size:${(ui.prFs[b]||16).toFixed(3)}px">${blockInner(b,edit)}</div>${edit?`<span class="rz" title="끌어서 크기 조절"></span><span class="blk-tag">${BNAME[b]}</span>`:''}</div>`).join('')+'</div>';
+  return `<div class="pg" style="width:${iw}px;height:${ih}px">`+shownBlks(edit).map(b=>{const fill=b!=='memo'&&P[b].h;return `<div class="blk${edit?' ed':''}${edit&&ui.prSel===b?' sel':''}${fill?' fill':''}" data-b="${b}" style="left:${P[b].x}px;top:${P[b].y}px;width:${P[b].w}px${fill?`;height:${P[b].h}px`:''}"><div class="blk-c" style="font-size:${(ui.prFs[b]||16).toFixed(3)}px">${blockInner(b,edit)}</div>${edit?`<span class="rz" data-rz="se" title="끌어서 크기 조절"></span><span class="rz rz-e" data-rz="e" title="가로로 늘리기"></span><span class="rz rz-s" data-rz="s" title="세로로 늘리기"></span><span class="blk-tag">${BNAME[b]}</span>`:''}</div>`}).join('')+'</div>';
 }
 // 각 칸의 원래 크기(글자 16px 기준)를 재서, 칸 너비에 맞춰 글자 크기를 정함
 function measureNat(){
@@ -1898,27 +1917,32 @@ function autoLayout(){
     let left=0;
     if(on.roster){const r=pickCols(iw*.3,ih);B.roster={x:0,y:0,w:r.n.w*r.s};left=B.roster.w+gap}
     const aw=iw-left;let memoH=0;
-    if(on.memo){const m=memoNat(),mw=Math.min(aw,m.w*1.25),mh=m.h*mw/m.w;B.memo={x:left+(aw-mw)/2,y:ih-mh,w:mw};memoH=mh+gap}
+    if(on.memo){const m=memoNat(),mw=Math.min(aw,m.w*1.25),mh=m.h*mw/m.w;B.memo={x:left+(aw-mw)/2,y:ih-mh,w:mw,fs:16*mw/m.w};memoH=mh+gap}
     if(on.seat){const w=N.seat.w*fit(N.seat,aw,ih-memoH);B.seat={x:left+(aw-w)/2,y:0,w}}
   }else{
     let top=0;
     if(on.seat){const w=N.seat.w*fit(N.seat,iw,ih*(on.roster||on.memo?.6:1));B.seat={x:(iw-w)/2,y:0,w};top=N.seat.h*w/N.seat.w+gap}
     const rh=ih-top;
     if(on.roster){const r=pickCols(iw*(on.memo?.5:1),rh);B.roster={x:0,y:top,w:r.n.w*r.s}}
-    if(on.memo){const left=on.roster?B.roster.w+gap:0,m=memoNat(),mw=Math.min(iw-left,m.w*1.1);B.memo={x:left+(iw-left-mw)/2,y:top,w:mw}}
+    if(on.memo){const left=on.roster?B.roster.w+gap:0,m=memoNat(),mw=Math.min(iw-left,m.w*1.1);B.memo={x:left+(iw-left-mw)/2,y:top,w:mw,fs:16*mw/m.w}}
   }
   p.blocks={...p.blocks,...B};
 }
 // 칸이 종이 밖으로 나가지 않게 크기·위치를 맞춤
 function keepInPage(el){
   const b=el.dataset.b,B=S.print.blocks[b],{iw,ih}=pgSize();
-  B.w=Math.min(B.w,iw);applyBlk(el,b);
-  const h=el.offsetHeight;if(h>ih){B.w=B.w*ih/h;applyBlk(el,b)}
+  B.w=Math.min(B.w,iw);if(B.h)B.h=Math.min(B.h,ih);applyBlk(el,b);
+  const h=el.offsetHeight;if(h>ih){if(b==='memo')B.fs=memoFs(B)*ih/h;else B.w=B.w*ih/h;applyBlk(el,b)}
   B.x=Math.max(0,Math.min(B.x,iw-B.w));B.y=Math.max(0,Math.min(B.y,ih-el.offsetHeight));applyBlk(el,b);
 }
+// 남길 말은 너비와 글자 크기를 따로: 모서리를 끌면 가로로만 넓어지고 글자 크기는 그대로
+const memoFs=B=>B.fs||(B.fs=16*B.w/ui.prNat.memo.w);
+const blkFs=(b,B)=>{const N=ui.prNat[b];if(b==='memo')return memoFs(B);return B.h?16*Math.min(B.w/N.w,B.h/N.h)*0.97:16*B.w/N.w};
 function applyBlk(el,b){
-  const B=S.print.blocks[b];ui.prFs[b]=16*B.w/ui.prNat[b].w;
-  el.style.left=B.x+'px';el.style.top=B.y+'px';el.style.width=B.w+'px';el.querySelector('.blk-c').style.fontSize=ui.prFs[b].toFixed(3)+'px';
+  const B=S.print.blocks[b];ui.prFs[b]=blkFs(b,B);
+  el.style.left=B.x+'px';el.style.top=B.y+'px';el.style.width=B.w+'px';
+  const fill=b!=='memo'&&!!B.h;el.classList.toggle('fill',fill);el.style.height=fill?B.h+'px':'';el.querySelector('.blk-c').style.fontSize=ui.prFs[b].toFixed(3)+'px';
+  if(b==='memo'){const m=el.querySelector('.memo-in');if(m)m.style.minHeight=B.h?B.h+'px':''}
 }
 function renderPaper(relayout){
   const p=S.print,{W,H,iw,ih}=pgSize();
@@ -1930,7 +1954,7 @@ function renderPaper(relayout){
   ui.prNat=measureNat();
   if(relayout||BLKS.some(b=>p.on[b]&&!p.blocks[b])){autoLayout();ui.prNat=measureNat()}
   $$('#prRCols button').forEach(b=>b.classList.toggle('on',+b.dataset.v===p.rcols));
-  for(const b of BLKS)if(p.blocks[b])ui.prFs[b]=16*p.blocks[b].w/ui.prNat[b].w;
+  for(const b of BLKS)if(p.blocks[b])ui.prFs[b]=blkFs(b,p.blocks[b]);
   const paper=$('#paper');paper.style.width=W+'px';paper.style.height=H+'px';paper.style.padding=MARGIN+'px';
   paper.innerHTML=pageHTML(true);
   // 종이 밖으로 나간 칸은 안으로 들여놓음
@@ -1944,27 +1968,35 @@ function syncSel(){
   const b=ui.prSel,B=b&&S.print.blocks[b];
   $('#prSelF').hidden=!B||!$(`#paper .blk[data-b="${b}"]`);if(!B)return;
   $('#prSelName').textContent=BNAME[b];
-  const v=Math.round(B.w/pgSize().iw*100);$('#prSize').value=v;$('#prSizeOut').textContent=v+'%';
+  // 남길 말을 고르면 슬라이더는 글자 크기
+  const m=b==='memo';$('#prSelLab').textContent=m?'글자 크기':'고른 칸 크기';
+  const r=$('#prSize');r.min=m?10:10;r.max=m?48:100;
+  const v=m?Math.round(memoFs(B)):Math.round(B.w/pgSize().iw*100);r.value=v;$('#prSizeOut').textContent=m?v+'pt':v+'%';
 }
-function limitW(b,w){const {iw,ih}=pgSize(),B=S.print.blocks[b],N=ui.prNat[b];return Math.max(60,Math.min(w,iw-B.x,(ih-B.y)*N.w/N.h))}
+function limitW(b,w){const {iw,ih}=pgSize(),B=S.print.blocks[b],N=ui.prNat[b];if(b==='memo'||B.h)return Math.max(80,Math.min(w,iw-B.x));return Math.max(60,Math.min(w,iw-B.x,(ih-B.y)*N.w/N.h))}
 $('#paper').addEventListener('pointerdown',e=>{
   const el=e.target.closest('.blk');
   if(!el){ui.prSel=null;$$('#paper .blk').forEach(x=>x.classList.remove('sel'));syncSel();return}
   e.preventDefault();
-  const b=el.dataset.b,B=S.print.blocks[b],o={...B},rz=!!e.target.closest('.rz'),sx=e.clientX,sy=e.clientY,sc=ui.prScale,{iw,ih}=pgSize();
+  const b=el.dataset.b,B=S.print.blocks[b],o={...B},rz=e.target.closest('.rz')?.dataset.rz||'',sx=e.clientX,sy=e.clientY,sc=ui.prScale,{iw,ih}=pgSize();
   ui.prSel=b;$$('#paper .blk').forEach(x=>x.classList.toggle('sel',x===el));syncSel();
   el.setPointerCapture(e.pointerId);
   const mv=ev=>{
     const dx=(ev.clientX-sx)/sc,dy=(ev.clientY-sy)/sc;
-    if(rz)B.w=limitW(b,o.w+dx);
+    if(rz){
+      if(b!=='memo'&&!B.h)B.h=o.h=el.offsetHeight;// 자리표·명렬표는 처음 끌 때 지금 높이를 기준으로 삼음
+      if(rz!=='s')B.w=limitW(b,o.w+dx);
+      if(rz!=='e'){const base=o.h||el.offsetHeight;B.h=Math.max(40,Math.min(ih-B.y,base+dy))}
+    }
     else{B.x=Math.max(0,Math.min(iw-B.w,o.x+dx));B.y=Math.max(0,Math.min(ih-el.offsetHeight,o.y+dy))}
     applyBlk(el,b);syncSel();
   };
   const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);save()};
   el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);
 });
-$('#prSize').oninput=e=>{const b=ui.prSel;if(!b)return;S.print.blocks[b].w=limitW(b,+e.target.value/100*pgSize().iw);applyBlk($(`#paper .blk[data-b="${b}"]`),b);syncSel();save()};
+$('#prSize').oninput=e=>{const b=ui.prSel;if(!b)return;const el=$(`#paper .blk[data-b="${b}"]`);if(b==='memo'){S.print.blocks.memo.fs=+e.target.value;applyBlk(el,b);keepInPage(el);syncSel();save();return}const B=S.print.blocks[b],w0=B.w;B.w=limitW(b,+e.target.value/100*pgSize().iw);if(B.h)B.h=Math.min(pgSize().ih-B.y,B.h*B.w/w0);applyBlk($(`#paper .blk[data-b="${b}"]`),b);syncSel();save()};
 $('#prAuto').onclick=()=>renderPaper(true);
+document.fonts?.addEventListener?.('loadingdone',()=>{if(!$('#printModal').hidden)renderPaper()});
 $('#prTitle').oninput=e=>{S.print.title=e.target.value;renderPaper()};
 $('#prDate').oninput=e=>{S.print.date=e.target.value;renderPaper()};
 $('#prMemo').oninput=e=>{S.print.memo=e.target.value;renderPaper()};
@@ -1975,6 +2007,7 @@ $('#prRCols').onclick=e=>{const b=e.target.closest('button');if(b){S.print.rcols
 $('#prNum').onchange=e=>{S.print.showNum=e.target.checked;renderPaper()};
 $('#prSeat').onchange=e=>{S.print.showSeatNo=e.target.checked;renderPaper()};
 $('#prSex').onchange=e=>{S.print.sexColor=e.target.checked;renderPaper()};
+$('#prRSeat').onchange=e=>{S.print.rosterSeat=e.target.checked;renderPaper()};
 $('#prClose').onclick=()=>{$('#printModal').hidden=true};
 const pageBox=()=>{const p=S.print,[W,H]=PAGE[p.orient];return `<div class="ppage" style="width:${W}px;height:${H-2}px;padding:${MARGIN}px">${pageHTML(false)}</div>`};
 $('#prGo').onclick=()=>{

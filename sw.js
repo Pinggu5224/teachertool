@@ -1,7 +1,7 @@
 // 업무도우미 서비스 워커 · © 2026 Kang SeongHo
 // 앱 파일을 저장해 두어 인터넷이 끊겨도 열리게 한다. 서비스 워커 자체가 바뀌면 '새 버전' 안내를 띄운다.
 // 버전을 올릴 때 version.js와 함께 CACHE 이름을 바꾼다.
-const CACHE = 'udesk-0.6.3';
+const CACHE = 'udesk-0.6.4';
 const FILES = [
   './', 'index.html', 'common.css', 'common.js', 'quickcheck.js', 'version.js', 'manifest.webmanifest', 'icon.svg',
   'tools/seat.html', 'tools/check.html', 'tools/docs.html', 'tools/image.html', 'tools/exam.html', 'tools/qr.html'
@@ -30,9 +30,17 @@ self.addEventListener('fetch', e => {
     }
     return;
   }
-  // 앱 파일은 인터넷이 되면 항상 새로 받고(업데이트 바로 반영), 안 되면 저장해 둔 것을 쓴다.
-  e.respondWith(fetch(e.request).then(res => {
+  // 앱 파일은 인터넷에서 새로 받되, 3초 안에 안 오면 저장해 둔 것을 먼저 보여 준다(학교 망·GitHub가 잠깐 느릴 때 오래 기다리지 않게).
+  // 늦게라도 받으면 저장해 두어 다음에 열 때 새 판이 나온다.
+  const net = fetch(e.request).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return res;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  });
+  e.respondWith(new Promise(resolve => {
+    let done = false;
+    const useCache = () => caches.match(e.request, { ignoreSearch: true }).then(hit => { if (hit && !done) { done = true; resolve(hit); } return hit; });
+    const timer = setTimeout(useCache, 3000);
+    net.then(res => { clearTimeout(timer); if (!done) { done = true; resolve(res); } })
+       .catch(() => { clearTimeout(timer); useCache().then(hit => { if (!done) { done = true; resolve(hit || Response.error()); } }); });
+  }));
 });
