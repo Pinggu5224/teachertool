@@ -102,7 +102,7 @@ details > summary { cursor: pointer; font-weight: 700; }
           <li>선택지: ①~⑤가 빠지거나 겹치지 않는지, 같은 선택지가 두 번 있는지</li>
           <li>부정어(않은·아닌·없는·틀린·다른 것은)에 밑줄이 있는지</li>
           <li>글꼴: 문제·선택지 스타일과 글꼴·크기가 다른 글자, 자간을 많이 줄인 곳(-15% 이하), 겹친 띄어쓰기</li>
-          <li>출제 요령(전국연합 선택형 평가문항): 기호 짝(선택지의 ㉣이 &lt;보기&gt;에 있는지), 발문 끝맺음('~것은?'), 발문 4줄 이내, 묶음 지시문 '~하시오.', 선택지 순서(짧은 것→긴 것, 기호 묶음은 개수→가나다), 선택지마다 반복되는 말, 단서가 되는 말(절대·항상·모두·전혀·오직·반드시), &lt;보기&gt; 안 '·' 대신 ○, 머리말·꼬리말 고사명, 정답이 ①②③④처럼 차례로 이어지는지</li>
+          <li>출제 요령(전국연합 선택형 평가문항): 기호 짝(선택지의 ㉣이 &lt;보기&gt;에 있는지), 발문 끝맺음('~것은?'), 발문 4줄 이내, 묶음 지시문 '~하시오.', 선택지 순서(인쇄했을 때 짧아 보이는 것→긴 것, 반 글자 안 차이는 같은 길이로 봄, 기호 묶음은 개수→가나다, ⓐ~ⓔ·㉮~㉲로 시작하는 선택지는 그 차례), 선택지마다 반복되는 말, 단서가 되는 말(절대·항상·모두·전혀·오직·반드시),머리말·꼬리말 고사명, 정답이 ①②③④처럼 차례로 이어지는지</li>
           <li>복수정답, 매력적인 오답, 조사(은/는) 정확성, 앞 문제가 다음 문제의 힌트가 되는지는 내용을 읽어야 해서 직접 확인하세요.</li>
           <li>총 쪽수는 한글에서 쪽을 나눈 결과라 여기서는 확인할 수 없어요. 한글에서 직접 확인하세요.</li>
         </ul>
@@ -219,6 +219,19 @@ const WEEK = '일월화수목금토';
 // ── 출제 요령(전국연합 선택형 평가문항 출제 요령) 점검에 쓰는 것들 (2026-11-18 추가)
 // 화면에서 차지하는 너비: 한글·한자 1, 영문·숫자 0.55, 빈칸 0.3
 const width = s => [...s].reduce((w, ch) => w + (/\s/.test(ch) ? 0.3 : ch.charCodeAt(0) >= 0x1100 ? 1 : 0.55), 0);
+// 인쇄했을 때 눈에 보이는 길이(2026-12-01, 사용자: "글자 순서가 아니라 눈에 보기에 길이를 따져야 해")
+// 선택지 글꼴 휴먼명조를 한글로 그려 잰 글자 폭(글자 크기 = 1000). 한글·①·ⓐ·’ 같은 전각 글자는 1000.
+const HM_ASCII = [501,205,502,659,506,755,771,289,313,313,502,502,269,502,269,313,502,502,502,502,502,502,502,502,502,502,269,269,502,502,502,429,778,663,602,642,682,627,586,706,682,257,398,646,582,783,694,718,578,690,654,498,627,678,666,935,714,675,598,321,313,321,365,501,325,510,546,486,510,527,394,518,558,253,265,527,253,799,554,514,542,542,406,413,341,542,542,727,490,514,454,293,205,293,502]; // 32~126
+const visWidth = s => [...s.replace(/\s+/g, ' ')].reduce((w, ch) => { const c = ch.codePointAt(0); return w + (c >= 32 && c <= 126 ? HM_ASCII[c - 32] : c >= 0x1100 ? 1000 : 550) / 1000; }, 0);
+const SAME_LEN = 0.5; // 반 글자(약 1.8mm)보다 적게 차이 나면 눈으로는 같은 길이로 본다
+// 선택지가 ⓐ·Ⓐ·㉮·㉠·(a)·(A)·(가) 차례로 하나씩 시작하면(예: '① ⓐ: …', '① ㉮') 그 차례를 따른다
+const SEQ_HEAD = /^(?:([ⓐ-ⓩⒶ-Ⓩ㉠-㉭㉮-㉻])|\(\s*([a-zA-Z가-하])\s*\))/;
+function naturalSeq(cores) {
+  const k = cores.map(t => { const m = t.match(SEQ_HEAD); return m ? (m[1] || m[2]).codePointAt(0) : null; });
+  if (k.some(v => v === null)) return false;
+  const step = cores.every(t => /^\(\s*[가-하]/.test(t)) ? null : 1;
+  return k.every((v, i) => i === 0 || (step ? v - k[i - 1] === 1 : v > k[i - 1]));
+}
 // 지문·<보기>를 가리키는 기호: ㉠ Ⓐ ⓐ (가) (A) (a) ㄱ
 const SYM = /[㉠-㉭]|[Ⓐ-Ⓩ]|[ⓐ-ⓩ]|\(\s*(?:[가-하]|[A-Ea-e])\s*\)|(?<![가-힣ㄱ-ㅎ])[ㄱ-ㅎ](?=\s*[,.)]|\s|$)/g;
 const symKey = s => s.replace(/\s+/g, '');
@@ -243,7 +256,14 @@ function expectedOrder(choices) {
     return cores.map((t, i) => ({ t, i, k: key(t) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1].localeCompare(b.k[1], 'ko')).map(x => x.i);
   }
   if (cores.every(t => /^[A-E](?![A-Za-z])/.test(t))) return null; // A·B·C로 시작하면 그 법칙을 따르므로 길이 순서를 보지 않는다
-  return cores.map((t, i) => ({ t, i, w: width(t) })).sort((a, b) => (a.w - b.w > 0.6 ? 1 : b.w - a.w > 0.6 ? -1 : a.t.localeCompare(b.t, 'ko'))).map(x => x.i);
+  if (naturalSeq(cores)) return null; // ⓐ~ⓔ·㉮~㉲ 차례
+  // 눈에 보이는 길이로 짧은 것 → 긴 것. 길이가 거의 같으면(SAME_LEN 안) 지금 순서를 그대로 둔다(사전순 보지 않음).
+  const items = cores.map((t, i) => ({ i, w: visWidth(t) }));
+  for (let a = 1; a < items.length; a++) {
+    let b = a;
+    while (b > 0 && items[b - 1].w - items[b].w > SAME_LEN) { [items[b - 1], items[b]] = [items[b], items[b - 1]]; b--; }
+  }
+  return items.map(x => x.i);
 }
 
 function analyse({ H, paras }) {
@@ -306,7 +326,14 @@ function analyse({ H, paras }) {
     }
 
     // 선택지
-    const choiceParas = body.filter(b => /[①-⑩]/.test(b.text));
+    // 선택지 문단 + 그 아래 이어지는 줄(긴 선택지의 둘째 줄이나 '→ 영작 문장'을 따로 친 문단)
+    const choiceParas = [];
+    for (const b of body) {
+      if (/[①-⑩]/.test(b.text)) choiceParas.push(b);
+      else if (choiceParas.length && body.indexOf(b) === body.indexOf(choiceParas[choiceParas.length - 1]) + 1
+        && b.depth === choiceParas[choiceParas.length - 1].depth && b.text.trim()
+        && (sC ? String(b.style) === sC : /^\s|^[➜→]/.test(b.text))) choiceParas.push(b);
+    }
     const seq = choiceParas.map(b => b.text).join('\n').match(/[①-⑩]/g) || [];
     const want = CIRCLED.slice(0, 5).split('');
     if (!seq.length) add(3, '선택지 ①~⑤를 찾지 못했어요.');
@@ -376,7 +403,7 @@ function analyse({ H, paras }) {
     if (choices.length >= 3) {
       // 4) 선택지 순서
       const exp = expectedOrder(choices);
-      if (exp && exp.some((v, i) => v !== i)) add(1, `선택지 순서: 출제 요령대로면 ${exp.map(i => choices[i].mark).join('')} 차례(짧은 것→긴 것, 기호 묶음은 개수→가나다)예요. 편집 도우미 '짧은 것부터 ①'로 바꿀 수 있어요.`);
+      if (exp && exp.some((v, i) => v !== i)) add(1, `선택지 순서: ${exp.map(i => choices[i].mark).join('')} 차례가 맞아요(인쇄했을 때 짧아 보이는 것→긴 것, 기호 묶음은 개수→가나다). 편집 도우미 '짧은 것부터 ①'로 바꿀 수 있어요.`);
       // 5) 선택지마다 반복되는 말
       const cores = choices.map(c => c.text);
       if (!cores.every(t => COMBO.test(t.trim()))) {
@@ -391,8 +418,7 @@ function analyse({ H, paras }) {
       const clue = [...new Set(chText.match(CLUE) || [])];
       if (clue.length) add(2, `선택지에 단서가 될 수 있는 말(${clue.join('·')})이 있어요.`);
     }
-    // 8) <보기> 안 항목 앞 '·' → 선택 대상이 아니면 ○
-    if (body.some(b => b.depth > 0 && /^\s*[·•ㆍ]/.test(b.text))) add(1, "<보기>·자료 안 항목 앞에 '·'를 썼어요. 선택하는 항목이 아니면 '○', 고르는 항목이면 'ㄱ. ㄴ. ㄷ.'(출제 요령).");
+    // 8) <보기> 안 항목 앞 '·'은 학교 원안지 관행이라 짚지 않는다(2026-12-01 사용자 결정: '·'로 통일).
 
     qs.push({ no, stem: e.text.replace(SCORE, '').trim(), point, choices, issues, refsAbove: /윗\s*글|위\s*글|위\s*대화|윗\s*대화|위의\s*글/.test(e.text), qi });
   });
