@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생기부 가명 처리 · 업무도우미</title>
+<meta name="author" content="Kang SeongHo">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../common.css">
+<style>
+.win { --c: var(--c-record); }
+.when { font-size: .9rem; color: var(--ink-2); background: var(--sunk); border-radius: 10px; padding: 10px 14px; }
+.when b { color: var(--ink); }
+/* 세 단계 안내 띠 */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.steps div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--surface); font-size: .88rem; color: var(--ink-2); }
+.steps b { display: block; color: var(--ink); font-size: .95rem; margin-bottom: 2px; }
+.steps .now { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+.steps i { font-style: normal; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--c); color: #fff; font-size: .75rem; font-weight: 800; margin-right: 6px; }
+@media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+/* 번호 붙은 카드 */
+.card { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; background: var(--surface); }
+.card > h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card > h2 .n { width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; font-size: .82rem; }
+.card > h2 .sub { font-size: .84rem; font-weight: 500; color: var(--muted); }
+.help { font-size: .86rem; color: var(--muted); }
+.help b { color: var(--ink-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; border-radius: 999px; padding: 4px 10px; background: var(--sunk); }
+.chip b { font-variant-numeric: tabular-nums; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); } .chip.warn { background: var(--warn-soft); color: var(--warn); } .chip.bad { background: var(--bad-soft); color: var(--bad); }
+.files { display: flex; flex-wrap: wrap; gap: 6px; }
+.file { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; border: 1px solid var(--line); border-radius: 8px; padding: 3px 4px 3px 10px; background: var(--sunk); }
+.file.bad { border-color: var(--bad); color: var(--bad); }
+.file button { border: 0; background: none; color: var(--muted); font-size: 1rem; line-height: 1; padding: 2px 6px; }
+.secret { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.secret input { width: 16em; }
+/* 바뀐 곳 목록 */
+.hits { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.hitbox { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.hitbox h3 { font-size: .92rem; font-weight: 800; display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.hitbox .hint { font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
+.hitlist { display: flex; flex-wrap: wrap; gap: 5px 10px; max-height: 190px; overflow: auto; }
+.hitlist label { display: inline-flex; align-items: center; gap: 5px; font-size: .86rem; }
+.hitlist label small { color: var(--muted); }
+.hitlist .arrow { color: var(--muted); }
+.tagc { font-size: .7rem; font-weight: 800; padding: 0 5px; border-radius: 4px; background: var(--warn-soft); color: var(--warn); }
+.dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+/* 미리보기 표시 색 */
+mark.k-code { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+mark.k-pii { background: var(--hl-orange); }
+mark.k-other { background: var(--hl-yellow); }
+mark.k-sens { background: var(--hl-red); }
+mark.k-off { background: none; text-decoration: underline dotted var(--muted); }
+.d-code { background: var(--accent-soft); border: 1px solid var(--accent); } .d-pii { background: var(--hl-orange); } .d-other { background: var(--hl-yellow); } .d-sens { background: var(--hl-red); }
+.pv { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; word-break: break-all; max-height: 50vh; overflow: auto; font-size: .9rem; background: var(--surface); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--muted); align-items: center; }
+/* 보내기 전 확인 */
+.final { border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.final.ok { background: var(--ok-soft); } .final.warn { background: var(--warn-soft); }
+.final ul { margin: 0; padding-left: 20px; font-size: .9rem; }
+.final .ack { font-weight: 700; display: inline-flex; gap: 8px; align-items: center; }
+.sendbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+details > summary { cursor: pointer; font-weight: 700; font-size: .88rem; color: var(--ink-2); }
+/* 되돌리기 결과 표 */
+td.txt { white-space: pre-wrap; min-width: 320px; line-height: 1.6; }
+td .issue { font-size: .78rem; color: var(--warn); display: block; }
+td .issue.bad { color: var(--bad); }
+.byte { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.byte.over { color: var(--bad); font-weight: 800; }
+/* 사용 안내 */
+.guide { display: flex; flex-direction: column; gap: 18px; max-width: 860px; line-height: 1.75; }
+.guide h2 { font-size: 1.05rem; color: var(--c); margin-bottom: 4px; }
+.guide ol, .guide ul { margin: 4px 0; padding-left: 22px; }
+.guide li { margin: 3px 0; }
+.guide table { font-size: .9rem; }
+.guide td, .guide th { padding: 7px 10px; vertical-align: top; }
+.ex { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+.ex .pv { max-height: none; }
+.ex .arrow { font-size: 1.4rem; color: var(--muted); }
+@media (max-width: 700px) { .ex { grid-template-columns: 1fr; } .ex .arrow { transform: rotate(90deg); justify-self: center; } }
+.ui { display: inline-block; padding: 0 .4em; border: 1px solid var(--line); border-radius: 6px; background: var(--sunk); font-weight: 700; font-size: .9em; white-space: nowrap; }
+</style>
+<script src="../lib/xlsx.full.min.js"></script>
+<script src="../lib/jszip.min.js"></script>
+<script src="../lib/pako.min.js"></script>
+<script src="../lib/pdf.min.js"></script>
+<script src="../common.js"></script>
+<script src="../quickcheck.js"></script>
+</head>
+<body>
+<div class="win">
+  <header class="w-head">
+    <h1>생기부 가명 처리</h1>
+    <nav class="w-tabs" id="tabs">
+      <button data-tab="hide" class="on">① 가명으로 바꾸기</button>
+      <button data-tab="back">② 실명으로 되돌리기</button>
+      <button data-tab="guide">사용 안내</button>
+    </nav>
+    <span class="local"><b>서버에 올리지 않아요</b> 명단·자료는 이 PC 안에서만 바꿔요</span>
+  </header>
+
+  <!-- ═════════ ① 가명으로 바꾸기 ═════════ -->
+  <section class="w-body" data-pane="hide">
+    <p class="when"><b>이럴 때 써요</b> 수행평가 결과·관찰 메모로 Claude에게 생기부 초안을 부탁하고 싶은데, 학생 이름이나 개인정보가 나가는 게 걱정될 때. 이름은 코드로, 개인정보는 [ ]로 바꾼 글만 Claude에 보내고, 답을 받으면 ② 탭에서 다시 실명으로 돌려요. 처음이면 <button class="link" data-go="guide">사용 안내</button>를 먼저 보세요.</p>
+    <div class="steps">
+      <div class="now"><b><i>1</i>가명으로 바꾸기</b>명단과 자료를 넣고, 바뀐 곳을 확인해요</div>
+      <div><b><i>2</i>Claude에 붙여넣기</b>복사한 글을 Claude 채팅에 붙여넣어요</div>
+      <div><b><i>3</i>실명으로 되돌리기</b>Claude의 답을 ② 탭에 붙여넣어요</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">1</span>학생 명단 <span class="sub">— 이름을 코드로 바꾸는 기준이에요</span></h2>
+      <div class="drop" id="rDrop"><b>명렬표나 나이스 업로드 양식을 넣으세요</b>엑셀·한글(HWP·HWPX)·PDF·워드. 여러 반이 들어 있어도 돼요.<input type="file" id="rFile" accept=".xlsx,.xls,.csv,.hwp,.hwpx,.pdf,.docx,.txt" multiple hidden></div>
+      <div class="row">
+        <button class="btn" id="rFromSeat">자리뽑기 명단 쓰기</button>
+        <button class="link" id="rPasteOpen">표를 복사해서 붙여넣기</button>
+        <span class="grow"></span>
+        <span class="chips" id="rChips"></span>
+      </div>
+      <div class="field" id="rPasteBox" hidden><span>명단 붙여넣기 (한 줄에 한 명: 반 번호 이름 / 번호 이름)</span><textarea id="rPaste" style="min-height:110px" placeholder="3	1	김가람&#10;3	2	이나래"></textarea><div><button class="btn" id="rPasteRead">읽기</button></div></div>
+      <div class="files" id="rFiles"></div>
+      <details id="rDetails" hidden><summary>명단과 코드 보기</summary><div class="tbl-wrap" style="max-height:260px;margin-top:8px"><table id="rTable"></table></div></details>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>비밀 단어 <span class="sub">— 코드를 만들고 되돌릴 때 쓰는 열쇠예요</span></h2>
+      <div class="secret"><input type="password" id="secret" autocomplete="off" placeholder="예: 우리반2학기세특"><button class="btn" id="secretShow">보기</button><span class="help" id="secretState"></span></div>
+      <p class="help">같은 명단에 <b>같은 비밀 단어</b>를 넣으면 늘 같은 코드가 나와요. 그래서 내일 다시 열어도 되돌릴 수 있어요. 비워 두면 <b>이 창을 닫기 전까지만</b> 되돌릴 수 있어요. 비밀 단어는 이 PC에 저장하지 않으니 따로 기억해 두세요.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span>학생 자료 <span class="sub">— 수행평가 결과, 관찰 메모, 활동지</span></h2>
+      <div class="drop" id="dDrop"><b>자료 파일을 넣으세요</b>엑셀·한글(HWP·HWPX)·PDF·워드·텍스트<input type="file" id="dFile" accept=".xlsx,.xls,.csv,.hwp,.hwpx,.pdf,.docx,.txt,.md" multiple hidden></div>
+      <div class="files" id="dFiles"></div>
+      <label class="field"><span>메모 (직접 쓰거나 붙여넣기)</span><textarea id="memo" style="min-height:130px" placeholder="김가람: 모둠 발표에서 자료 조사를 맡아…&#10;이나래: 수행평가 보고서에서…"></textarea></label>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">4</span>무엇을 쓸지</h2>
+      <div class="row">
+        <label class="field" style="flex:0 0 auto"><span>항목</span><select id="field">
+          <option value="교과">교과 세부능력 및 특기사항 (1500Byte)</option>
+          <option value="자유학기">자유학기 세특 (3000Byte)</option>
+          <option value="자율">자율·자치활동 (1500Byte)</option>
+          <option value="동아리">동아리활동 (1500Byte)</option>
+          <option value="진로">진로활동 (1500Byte)</option>
+          <option value="행동">행동특성 및 종합의견 (900Byte)</option>
+        </select></label>
+        <label class="field grow"><span>과목·활동 이름 (선택)</span><input id="subject" placeholder="예: 2학년 영어, 2학기 수행평가(영어 말하기)"></label>
+      </div>
+      <label class="field"><span>Claude에게 덧붙일 말 (선택)</span><textarea id="ask" style="min-height:70px" placeholder="예: 학생마다 400자 안팎, 수행평가 과정과 성장이 드러나게."></textarea></label>
+    </div>
+
+    <div class="card" id="reviewCard" hidden>
+      <h2><span class="n">5</span>바뀐 곳 확인 <span class="sub">— 이름이 아닌데 바뀐 곳은 체크를 풀어 주세요</span></h2>
+      <div class="chips" id="sumChips"></div>
+      <div class="hits" id="hits"></div>
+      <div class="row"><label class="field" style="flex:0 0 auto"><span>미리보기</span><select id="pvSel"></select></label><span class="grow"></span>
+        <span class="legend"><span><span class="dot d-code"></span> 학생 코드</span><span><span class="dot d-other"></span> 명단 밖 이름</span><span><span class="dot d-pii"></span> 개인정보</span><span><span class="dot d-sens"></span> 민감 정보</span></span></div>
+      <div class="pv" id="pv"></div>
+    </div>
+
+    <div class="card" id="sendCard" hidden>
+      <h2><span class="n">6</span>Claude에 보내기</h2>
+      <div class="final" id="final"></div>
+      <div class="sendbar">
+        <button class="btn primary big" id="copyChat">Claude 채팅용으로 복사</button>
+        <button class="btn big" id="zipCode">Claude Code용 폴더(zip) 받기</button>
+        <span class="help" id="sizeNote"></span>
+      </div>
+      <p class="help">복사한 글을 claude.ai 채팅에 붙여넣으면 Claude가 학생마다 <b>S-○○○○: 문장</b> 꼴로 답해요. 답을 통째로 복사해 <button class="link" data-go="back">② 실명으로 되돌리기</button>에 붙여넣으세요.</p>
+    </div>
+  </section>
+
+  <!-- ═════════ ② 실명으로 되돌리기 ═════════ -->
+  <section class="w-body" data-pane="back" hidden>
+    <p class="when"><b>이럴 때 써요</b> Claude가 쓴 답(S-○○○○: 문장)을 실명으로 바꾸고, 기재요령·Byte를 점검한 뒤 엑셀이나 나이스 양식으로 받을 때.</p>
+    <div class="card">
+      <h2><span class="n">1</span>명단과 비밀 단어</h2>
+      <p class="help" id="backState"></p>
+      <div class="row" id="backKeyRow">
+        <button class="btn" data-go="hide">① 탭에서 명단 넣기</button>
+        <span class="secret"><input type="password" id="secret2" autocomplete="off" placeholder="① 탭에서 쓴 비밀 단어"><span class="help">① 탭과 같은 칸이에요</span></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="n">2</span>Claude의 답</h2>
+      <label class="field"><span>답을 통째로 붙여넣기</span><textarea id="answer" style="min-height:180px" placeholder="S-K7QX: 모둠 활동에서 자료 조사를 맡아…&#10;S-M3TR: …"></textarea></label>
+      <div class="drop" id="aDrop" style="padding:14px"><b>또는 결과 파일을 넣으세요</b>Claude Code가 만든 결과.txt나 엑셀<input type="file" id="aFile" accept=".txt,.md,.xlsx,.xls,.csv" hidden></div>
+    </div>
+    <div class="card" id="resCard" hidden>
+      <h2><span class="n">3</span>확인하고 받기</h2>
+      <div class="chips" id="resChips"></div>
+      <div class="note" id="resNote" hidden></div>
+      <div class="tbl-wrap"><table id="resTable"></table></div>
+      <div class="sendbar">
+        <button class="btn primary big" id="resXlsx">엑셀로 받기</button>
+        <button class="btn big" id="resCopy">모두 복사 (번호·이름·기록)</button>
+        <span class="grow"></span>
+      </div>
+      <details><summary>나이스 업로드 양식(실명)에 바로 채우기</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <div class="drop" id="fDrop" style="padding:14px"><b>나이스에서 받은 업로드 양식(실명)을 넣으세요</b>성명·번호가 맞는 학생의 기록 칸에 채워서 새 파일로 받아요<input type="file" id="fFile" accept=".xlsx,.xls" hidden></div>
+          <div class="row" id="fRow" hidden><label class="field" style="flex:0 0 auto"><span>채울 칸</span><select id="fCol"></select></label><button class="btn primary" id="fGo">채워서 받기</button><span class="help" id="fNote"></span></div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ═════════ 사용 안내 ═════════ -->
+  <section class="w-body" data-pane="guide" hidden>
+    <div class="guide">
+      <section>
+        <h2>한눈에 보기</h2>
+        <p>Claude가 생기부를 쓰려면 글을 <b>읽어야</b> 해서, 자료를 암호로 잠가 보내면 Claude도 읽지 못해요. 그래서 이 도구는 <b>누구인지 알 수 있는 말만 바꿔서</b> 보내고, 답을 받으면 다시 실명으로 돌려요. 실명과 코드를 잇는 열쇠(명단 + 비밀 단어)는 선생님 PC에만 있어요.</p>
+        <div class="ex">
+          <div class="pv">김가람: 민준이랑 발표를 맡음. 옆 반 박서연 학생과 토론. 연락처 010-1234-5678. 천식이 있어 체육 일부 참여.</div>
+          <div class="arrow">→</div>
+          <div class="pv"><mark class="k-code">S-K7QX</mark>: <mark class="k-code">S-M3TR</mark>이랑 발표를 맡음. 옆 반 <mark class="k-other">[다른 학생]</mark> 학생과 토론. 연락처 <mark class="k-pii">[연락처]</mark>. <mark class="k-sens">천식</mark>이 있어 체육 일부 참여. <small class="muted">← 민감 정보는 표시만 해요</small></div>
+        </div>
+      </section>
+      <section>
+        <h2>순서</h2>
+        <ol>
+          <li><b>① 가명으로 바꾸기</b> 탭에서 <span class="ui">학생 명단</span>을 넣어요. 명렬표, 나이스 업로드 양식, 자리뽑기에 넣어 둔 명단 다 돼요.</li>
+          <li><span class="ui">비밀 단어</span>를 정해요. 내일 다시 되돌리려면 꼭 넣고 기억해 두세요.</li>
+          <li><span class="ui">학생 자료</span>(수행평가 엑셀, 관찰 메모, 한글·PDF)를 넣고 <span class="ui">항목</span>을 골라요.</li>
+          <li><span class="ui">바뀐 곳 확인</span>에서 색칠된 곳을 훑어봐요. 이름이 아닌데 바뀐 말(예: ‘하늘을 보며’의 하늘)은 체크를 풀어요.</li>
+          <li><span class="ui">Claude 채팅용으로 복사</span> → claude.ai 채팅에 붙여넣어요.</li>
+          <li>Claude의 답을 통째로 복사해 <b>② 실명으로 되돌리기</b> 탭에 붙여넣어요. 실명으로 바뀐 기록과 Byte·기재요령 점검 결과가 나와요.</li>
+          <li><span class="ui">엑셀로 받기</span>나 <span class="ui">나이스 업로드 양식(실명)에 바로 채우기</span>로 마무리해요.</li>
+        </ol>
+      </section>
+      <section>
+        <h2>무엇이 바뀌나요</h2>
+        <div class="tbl-wrap" style="max-height:none"><table>
+          <thead><tr><th>찾는 것</th><th>바뀌는 모양</th><th>선생님이 할 일</th></tr></thead>
+          <tbody>
+            <tr><td>명단에 있는 학생 이름 (성을 뺀 ‘민준이가’도)</td><td>S-K7QX 같은 코드</td><td>이름이 아닌 낱말이 바뀌었으면 체크 풀기</td></tr>
+            <tr><td>명단에 없는 이름 (다른 반 학생, 선생님, 보호자)<br><small>‘○○○ 학생·선생님·어머니’처럼 뒤에 붙는 말로 찾아요</small></td><td>[다른 학생] [교사] [보호자]</td><td>이름이 아니면 체크 풀기. 못 찾은 이름이 없는지 미리보기로 확인</td></tr>
+            <tr><td>전화·이메일·주민번호·생년월일·학번·주소·학교 이름</td><td>[연락처] [생년월일] [학번] [주소] [학교] …</td><td>보통은 그대로 두면 돼요</td></tr>
+            <tr><td>건강·장애, 가정 형편, 학교폭력·징계, 종교 같은 민감한 말</td><td><b>자동으로 바꾸지 않고 빨간색으로 표시</b></td><td>생기부에 필요 없는 내용이면 메모에서 지우거나, 체크해서 [민감 정보]로 바꾸기</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+      <section>
+        <h2>꼭 지킬 것</h2>
+        <ul>
+          <li><b>실명 원본 파일은 Claude에 올리지 마세요.</b> 이 도구에서 복사하거나 받은 것만 보내요.</li>
+          <li>보내기 전에 미리보기를 한 번 훑어보세요. 별명이나 오타 이름은 도구가 못 찾을 수 있어요.</li>
+          <li>이름이 같은 학생(예: 김민준·정민준)이 있으면 메모에 <b>성까지</b> 적어 주세요. ‘민준이’만 쓰면 누구인지 몰라 [S-… 또는 S-…]로 표시돼요.</li>
+          <li><b>이름이 없어도 누구인지 짐작되는 이야기</b>(아주 특이한 사건, 가정사)는 일반적인 표현으로 바꿔 넣는 게 안전해요.</li>
+          <li>Claude 설정에서 <b>대화가 모델 개선(학습)에 쓰이지 않게</b> 꺼 두세요.</li>
+          <li>학교·교육청의 생성형 AI 사용 지침이 있으면 그 지침이 먼저예요.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>자주 묻는 질문</h2>
+        <p><b>Q. 코드(S-K7QX)만 보고 누구인지 알 수 있나요?</b><br>아니요. 코드는 학년·반·번호가 아니라 명단과 비밀 단어를 섞어 만들어서, 비밀 단어 없이는 누구인지 거꾸로 알아낼 수 없어요.</p>
+        <p><b>Q. 비밀 단어를 잊어버렸어요.</b><br>같은 창을 아직 닫지 않았다면 그대로 되돌릴 수 있어요. 창을 닫았다면 ① 탭에서 새 비밀 단어로 다시 만들어 Claude에 다시 부탁해야 해요.</p>
+        <p><b>Q. 채팅과 Claude Code 중 무엇을 쓰나요?</b><br>보통은 <span class="ui">Claude 채팅용으로 복사</span>가 가장 편해요. 자료가 아주 많거나 Claude Code를 쓰시면 <span class="ui">Claude Code용 폴더(zip)</span>를 받아 폴더째 맡기면 돼요. 결과는 <b>결과/결과.txt</b>로 받아 ② 탭에 넣어요.</p>
+        <p><b>Q. 넣은 명단과 자료가 어딘가에 저장되나요?</b><br>아니요. 이 창 안에서만 쓰고, 창을 닫으면 사라져요. 서버로 보내지도 않아요.</p>
+      </section>
+      <p class="muted small">© 2026 Kang SeongHo</p>
+    </div>
+  </section>
+</div>
+<script>
+'use strict';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '../lib/pdf.worker.min.js';
+tabs($('tabs'), name => { if (name === 'back') refreshBack(); });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { const b = document.querySelector(`#tabs button[data-tab="${g.dataset.go}"]`); if (b) { b.click(); scrollTo(0, 0); } } });
+
+// ═════════ 문서 읽기 (docs.html과 같은 방식) ═════════
+const ln = el => el.localName;
+const kids = (el, name) => [...el.children].filter(c => ln(c) === name);
+const textOf = (el, tName) => [...el.getElementsByTagName('*')].filter(n => ln(n) === tName).map(n => n.textContent).join('');
+async function readPdf(file) {
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise, blocks = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent();
+    const lines = [];
+    for (const it of tc.items) {
+      if (!it.str) continue;
+      const y = it.transform[5], x = it.transform[4], last = lines[lines.length - 1];
+      if (last && Math.abs(last.y - y) < 3) { last.cells.push({ x, s: it.str }); last.end = x + it.width; }
+      else lines.push({ y, cells: [{ x, s: it.str }], end: x + it.width });
+    }
+    // 같은 줄의 글 조각은 표 칸처럼 다루면 명렬표를 읽기 쉽다
+    blocks.push({ type: 'table', rows: lines.map(l => l.cells.sort((a, b) => a.x - b.x).map(c => c.s.trim()).filter(Boolean)) });
+  }
+  if (!blocks.some(b => b.rows.length)) throw new Error('글자가 없는 PDF예요(스캔본).');
+  return blocks;
+}
+async function readHwpx(file) {
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const names = Object.keys(zip.files).filter(n => /^Contents\/section\d+\.xml$/i.test(n)).sort((a, b) => parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]));
+  if (!names.length) throw new Error('한글(HWPX) 문서 구조를 찾지 못했어요.');
+  const blocks = [];
+  const inTable = (n, stop) => { for (let p = n.parentElement; p && p !== stop; p = p.parentElement) if (ln(p) === 'tbl') return true; return false; };
+  const paraText = p => [...p.getElementsByTagName('*')].filter(n => ln(n) === 't' && !inTable(n, p)).map(n => n.textContent).join('');
+  const cellText = tc => [...tc.getElementsByTagName('*')].filter(n => ln(n) === 'p').map(p => [...p.getElementsByTagName('*')].filter(n => ln(n) === 't').map(n => n.textContent).join('')).filter(Boolean).join('\n');
+  for (const name of names) {
+    const doc = new DOMParser().parseFromString(await zip.file(name).async('string'), 'application/xml');
+    for (const p of kids(doc.documentElement, 'p')) {
+      const t = paraText(p); if (t.trim()) blocks.push({ type: 'p', text: t });
+      for (const tbl of [...p.getElementsByTagName('*')].filter(n => ln(n) === 'tbl' && !inTable(n, p)))
+        blocks.push({ type: 'table', rows: kids(tbl, 'tr').map(tr => kids(tr, 'tc').map(cellText)) });
+    }
+  }
+  return blocks;
+}
+async function readDocx(file) {
+  const zip = await JSZip.loadAsync(await file.arrayBuffer()), f = zip.file('word/document.xml');
+  if (!f) throw new Error('워드(DOCX) 문서 구조를 찾지 못했어요.');
+  const doc = new DOMParser().parseFromString(await f.async('string'), 'application/xml');
+  const body = [...doc.documentElement.children].find(c => ln(c) === 'body'), blocks = [];
+  for (const c of body ? body.children : []) {
+    if (ln(c) === 'p') { const t = textOf(c, 't'); if (t.trim()) blocks.push({ type: 'p', text: t }); }
+    else if (ln(c) === 'tbl') blocks.push({ type: 'table', rows: kids(c, 'tr').map(tr => kids(tr, 'tc').map(tc => kids(tc, 'p').map(p => textOf(p, 't')).filter(Boolean).join('\n'))) });
+  }
+  return blocks;
+}
+async function readHwp(file) {
+  const cfb = XLSX.CFB.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+  const find = path => XLSX.CFB.find(cfb, path);
+  const head = find('/FileHeader');
+  if (!head) throw new Error('한글(HWP) 문서가 아니에요.');
+  const flags = head.content[36];
+  if (flags & 2) throw new Error('암호가 걸린 한글 문서는 읽을 수 없어요.');
+  const blocks = [];
+  for (let s = 0; ; s++) {
+    const sec = find(`/BodyText/Section${s}`); if (!sec) break;
+    let data = new Uint8Array(sec.content);
+    if (flags & 1) data = pako.inflateRaw(data);
+    const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    for (let pos = 0; pos + 4 <= data.length;) {
+      const h = dv.getUint32(pos, true); pos += 4;
+      const tag = h & 0x3ff; let size = h >>> 20;
+      if (size === 0xfff) { size = dv.getUint32(pos, true); pos += 4; }
+      if (tag === 67) {
+        let t = '';
+        for (let i = 0; i + 1 < size; i += 2) {
+          const c = dv.getUint16(pos + i, true);
+          if (c >= 32) t += String.fromCharCode(c);
+          else if (c === 10) t += '\n';
+          else if (c === 9) { t += '\t'; i += 14; }
+          else if (c === 30 || c === 31) t += ' ';
+          else if (c === 24) t += '-';
+          else if (c === 0 || c === 13 || (c >= 25 && c <= 29)) { /* 글자 없는 제어 문자 */ }
+          else i += 14;
+        }
+        if (t.trim()) blocks.push({ type: 'p', text: t });
+      }
+      pos += size;
+    }
+  }
+  if (!blocks.length) throw new Error('글을 찾지 못했어요.');
+  return blocks;
+}
+const sheetGrid = ws => XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: false });
+// 파일 하나 → { kind:'sheet', sheets:[{name, grid}] } 또는 { kind:'doc', blocks }
+async function readAny(file) {
+  const ext = extOf(file.name);
+  if (['xlsx', 'xls', 'csv'].includes(ext)) {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    return { kind: 'sheet', sheets: wb.SheetNames.map(n => ({ name: n, grid: sheetGrid(wb.Sheets[n]) })) };
+  }
+  if (['txt', 'md'].includes(ext)) return { kind: 'doc', blocks: [{ type: 'p', text: await file.text() }] };
+  const r = { pdf: readPdf, hwpx: readHwpx, docx: readDocx, hwp: readHwp }[ext];
+  if (!r) throw new Error('읽을 수 없는 형식이에요.');
+  return { kind: 'doc', blocks: await r(file) };
+}
+const docText = blocks => blocks.map(b => b.type === 'table' ? b.rows.map(r => r.map(c => String(c).replace(/\n/g, ' ')).join('\t')).join('\n') : b.text).join('\n');
+
+// ═════════ 명단 ═════════
+const S = { roster: [], rosterFiles: [], datas: [], secret: '', session: null, codes: new Map(), toggles: new Map(), ack: false, result: null };
+const STOP_NAME = new Set(['성명', '이름', '학생', '번호', '성별', '비고', '학년', '반', '담임', '합계', '남자', '여자', '전출', '전입', '학생명', '출석부', '명렬표']);
+const isName = v => /^[가-힣]{2,5}$/.test(v) && !STOP_NAME.has(v);
+const cleanName = v => String(v ?? '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/\s+/g, '').trim();
+const toInt = v => { const m = String(v ?? '').match(/\d+/); return m ? parseInt(m[0], 10) : null; };
+// 표(줄 × 칸)에서 학생을 읽는다: 머리글(이름·성명, 학년, 반, 번호, 학번)이 있으면 그 칸을, 없으면 '번호 이름' 짝을 찾는다.
+function rosterFromRows(rows) {
+  rows = rows.map(r => (r || []).map(c => String(c ?? '').replace(/\s+/g, ' ').trim()));
+  const out = [];
+  for (let h = 0; h < Math.min(rows.length, 25); h++) {
+    const head = rows[h].map(c => c.replace(/\s/g, ''));
+    const nameCols = head.map((c, i) => /^(성명|이름|학생명|학생이름)$/.test(c) ? i : -1).filter(i => i >= 0);
+    if (!nameCols.length) continue;
+    const find = (re, lo, hi) => { for (let i = lo; i < hi; i++) if (re.test(head[i])) return i; return -1; };
+    nameCols.forEach((nc, bi) => {
+      const lo = bi ? nameCols[bi - 1] + 1 : 0, hi = bi < nameCols.length - 1 ? nameCols[bi + 1] : head.length;
+      const c = { g: find(/^학년$/, lo, hi), b: find(/^(반|학급)$/, lo, hi), n: find(/^(번호|출석번호|번)$/, lo, hi), bn: find(/^반\/번호$/, lo, hi), hak: find(/^(학번|학생번호)$/, lo, hi) };
+      for (let r = h + 1; r < rows.length; r++) {
+        const row = rows[r], name = cleanName(row[nc]);
+        if (!isName(name) || /전출|전학/.test(row.join(' '))) continue;
+        let g = c.g >= 0 ? toInt(row[c.g]) : null, b = c.b >= 0 ? toInt(row[c.b]) : null, n = c.n >= 0 ? toInt(row[c.n]) : null;
+        if (c.bn >= 0) { const m = String(row[c.bn]).match(/(\d+)\s*\/\s*(\d+)/); if (m) { b = +m[1]; n = +m[2]; } }
+        if (c.hak >= 0) { const d = String(row[c.hak]).replace(/\D/g, ''); if (d.length === 5) { g = +d[0]; b = +d.slice(1, 3); n = +d.slice(3); } }
+        out.push({ g, b, n, name });
+      }
+    });
+    if (out.length) return out;
+  }
+  // 머리글이 없으면: 반·번호·이름이 나란히 있는 줄 (3 1 김가람 / 1 김가람)
+  for (const row of rows) {
+    const cells = row.filter(Boolean);
+    for (let i = 0; i < cells.length; i++) {
+      if (!isName(cleanName(cells[i]))) continue;
+      const a = toInt(cells[i - 1]), b2 = toInt(cells[i - 2]);
+      if (a == null) continue;
+      const n = a, b = (b2 != null && /^\d{1,2}$/.test(cells[i - 2])) ? b2 : null;
+      out.push({ g: null, b, n, name: cleanName(cells[i]) });
+    }
+  }
+  return out;
+}
+function rowsOfDoc(blocks) {
+  const rows = [];
+  for (const b of blocks) {
+    if (b.type === 'table') rows.push(...b.rows);
+    else rows.push(...b.text.split('\n').map(l => l.split(/\t|\s{2,}|\s/)));
+  }
+  return rows;
+}
+const keyOf = s => `${s.g ?? ''}-${s.b ?? ''}-${s.n ?? ''}-${s.name}`;
+function addRoster(list, src) {
+  let added = 0;
+  for (const s of list) {
+    if (S.roster.some(x => keyOf(x) === keyOf(s))) continue;
+    S.roster.push({ ...s, src }); added++;
+  }
+  return added;
+}
+const labelOf = s => [s.g ? s.g + '학년' : '', s.b ? s.b + '반' : '', s.n != null ? s.n + '번' : ''].filter(Boolean).join(' ');
+
+async function rosterFiles(files) {
+  for (const f of files) {
+    const item = { name: f.name };
+    try {
+      const r = await readAny(f);
+      const list = r.kind === 'sheet' ? r.sheets.flatMap(s => rosterFromRows(s.grid)) : rosterFromRows(rowsOfDoc(r.blocks));
+      if (!list.length) item.error = '학생 이름을 찾지 못했어요';
+      else { const n = addRoster(list, f.name); item.note = `${list.length}명${n < list.length ? ` (새로 ${n}명)` : ''}`; }
+    } catch (e) { item.error = e.message || '읽지 못했어요'; }
+    S.rosterFiles.push(item);
+  }
+  await rosterChanged();
+}
+$('rFromSeat').addEventListener('click', async () => {
+  let st = null; try { st = JSON.parse(localStorage.getItem('uri-ban-jari-v1') || 'null'); } catch { /* 없음 */ }
+  const list = (st?.students || []).filter(s => s.name).map(s => ({ g: null, b: null, n: s.num ?? null, name: s.name }));
+  if (!list.length) { toast('자리뽑기에 넣어 둔 명단이 없어요. 자리뽑기를 이 업무도우미에서 연 적이 있어야 해요.'); return; }
+  const n = addRoster(list, '자리뽑기'); S.rosterFiles.push({ name: '자리뽑기 명단', note: `${list.length}명${n < list.length ? ` (새로 ${n}명)` : ''}` });
+  await rosterChanged();
+});
+$('rPasteOpen').addEventListener('click', () => { $('rPasteBox').hidden = !$('rPasteBox').hidden; if (!$('rPasteBox').hidden) $('rPaste').focus(); });
+$('rPasteRead').addEventListener('click', async () => {
+  const rows = $('rPaste').value.replace(/\r/g, '').split('\n').filter(l => l.trim()).map(l => l.split(/\t|,|\s+/));
+  const list = rosterFromRows(rows);
+  if (!list.length) { toast('이름을 찾지 못했어요. 한 줄에 "반 번호 이름" 또는 "번호 이름"으로 적어 주세요.'); return; }
+  const n = addRoster(list, '붙여넣기'); S.rosterFiles.push({ name: '붙여넣은 명단', note: `${list.length}명${n < list.length ? ` (새로 ${n}명)` : ''}` });
+  $('rPaste').value = ''; $('rPasteBox').hidden = true; await rosterChanged();
+});
+dropZone($('rDrop'), $('rFile'), rosterFiles);
+
+// ═════════ 코드 만들기: 명단 + 비밀 단어 → S-K7QX ═════════
+// 학년·반·번호가 드러나지 않게, 비밀 단어로 섞은 값(HMAC-SHA256)에서 네 글자를 뽑는다. 헷갈리는 글자(0 O 1 I 2 Z 5 S 8 B G)는 쓰지 않는다.
+const ALPHA = 'ACDEFHJKLMNPQRTUVWXY34679';
+async function hmacBytes(key, msg) {
+  if (crypto?.subtle) {
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    return new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg)));
+  }
+  // 보안 연결이 아닌 곳에서 연 경우: 비밀 단어를 섞은 해시로 대신한다
+  const out = new Uint8Array(16); let h1 = 0xdeadbeef, h2 = 0x41c6ce57; const s = key + '\u0000' + msg;
+  for (let r = 0; r < 4; r++) { for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i) + r; h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); out.set([h1 >>> 24, h1 >>> 16, h1 >>> 8, h1, h2 >>> 24, h2 >>> 16, h2 >>> 8, h2].map(x => x & 255), r * 4 % 16); }
+  return out;
+}
+const codeFrom = (bytes, len) => 'S-' + [...bytes.slice(0, len)].map(b => ALPHA[b % ALPHA.length]).join('');
+function secretNow() {
+  const s = $('secret').value.trim();
+  if (s) return s;
+  if (!S.session) { const a = new Uint8Array(16); crypto.getRandomValues(a); S.session = [...a].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  return S.session;
+}
+async function makeCodes() {
+  const secret = secretNow(); S.secret = secret;
+  const used = new Map(); S.codes = new Map();
+  for (const s of S.roster) {
+    const bytes = await hmacBytes(secret, keyOf(s));
+    let code = codeFrom(bytes, 4);
+    if (used.has(code)) code = codeFrom(bytes, 5);
+    for (let k = 5; used.has(code) && k < 12; k++) code = 'S-' + code.slice(2) + ALPHA[bytes[k] % ALPHA.length];
+    used.set(code, s); s.code = code; S.codes.set(code, s);
+  }
+}
+let rcTimer;
+$('secret').addEventListener('input', () => { $('secret2').value = $('secret').value; clearTimeout(rcTimer); rcTimer = setTimeout(rosterChanged, 300); });
+$('secret2').addEventListener('input', () => { $('secret').value = $('secret2').value; clearTimeout(rcTimer); rcTimer = setTimeout(async () => { await rosterChanged(); refreshBack(); }, 300); });
+$('secretShow').addEventListener('click', () => { const t = $('secret').type === 'password' ? 'text' : 'password'; $('secret').type = $('secret2').type = t; $('secretShow').textContent = t === 'text' ? '숨기기' : '보기'; });
+
+async function rosterChanged() {
+  await makeCodes();
+  renderFiles($('rFiles'), S.rosterFiles, i => { const f = S.rosterFiles[i]; S.rosterFiles.splice(i, 1); S.roster = S.roster.filter(s => s.src !== (f.name === '자리뽑기 명단' ? '자리뽑기' : f.name === '붙여넣은 명단' ? '붙여넣기' : f.name)); rosterChanged(); });
+  const classes = [...new Set(S.roster.map(s => [s.g ? s.g + '학년' : '', s.b ? s.b + '반' : ''].join(' ').trim()).filter(Boolean))];
+  const dupNames = [...countBy(S.roster.map(s => s.name))].filter(([, n]) => n > 1).map(([k]) => k);
+  $('rChips').innerHTML = S.roster.length ? `<span class="chip ok">학생 <b>${S.roster.length}</b>명</span>${classes.length ? `<span class="chip">${esc(classes.slice(0, 4).join(', '))}${classes.length > 4 ? ` 외 ${classes.length - 4}` : ''}</span>` : ''}${dupNames.length ? `<span class="chip warn">같은 이름 ${dupNames.length}쌍</span>` : ''}` : '';
+  $('rDetails').hidden = !S.roster.length;
+  $('rTable').innerHTML = `<thead><tr><th>코드</th><th>이름</th><th>학년·반·번호</th><th>가져온 곳</th></tr></thead><tbody>${[...S.roster].sort((a, b) => (a.g || 0) - (b.g || 0) || (a.b || 0) - (b.b || 0) || (a.n || 0) - (b.n || 0)).map(s => `<tr><td class="num"><b>${s.code}</b></td><td>${esc(s.name)}</td><td>${esc(labelOf(s))}</td><td class="muted small">${esc(s.src)}</td></tr>`).join('')}</tbody>`;
+  $('secretState').textContent = $('secret').value.trim() ? '비밀 단어로 코드를 만들었어요' : '비워 두면 이 창을 닫기 전까지만 되돌릴 수 있어요';
+  refresh();
+}
+function countBy(arr) { const m = new Map(); for (const x of arr) m.set(x, (m.get(x) || 0) + 1); return m; }
+function renderFiles(box, list, onRemove) {
+  box.innerHTML = list.map((f, i) => `<span class="file${f.error ? ' bad' : ''}">${esc(f.name)}${f.note ? ' · ' + esc(f.note) : ''}${f.error ? ' · ' + esc(f.error) : ''}<button data-i="${i}" aria-label="${esc(f.name)} 빼기">×</button></span>`).join('');
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => onRemove(+b.dataset.i)));
+}
+
+// ═════════ 자료 ═════════
+async function dataFiles(files) {
+  for (const f of files) {
+    const item = { name: f.name };
+    try { Object.assign(item, await readAny(f)); item.note = item.kind === 'sheet' ? `표 ${item.sheets.length}장` : '글'; }
+    catch (e) { item.error = e.message || '읽지 못했어요'; }
+    S.datas.push(item);
+  }
+  renderFiles($('dFiles'), S.datas, i => { S.datas.splice(i, 1); renderFiles($('dFiles'), S.datas, () => {}); refresh(); });
+  refresh();
+}
+dropZone($('dDrop'), $('dFile'), dataFiles);
+let mTimer; for (const id of ['memo', 'ask', 'subject']) $(id).addEventListener('input', () => { clearTimeout(mTimer); mTimer = setTimeout(refresh, 250); });
+$('field').addEventListener('change', refresh);
+
+// ═════════ 찾아 바꾸기 ═════════
+// 바뀐 곳마다 '종류·원래 말'을 열쇠로 기억해서, 선생님이 체크를 풀면 그 말은 그대로 둔다.
+const COMMON = new Set(['하나', '나라', '하늘', '보람', '기쁨', '사랑', '슬기', '은혜', '소망', '믿음', '지혜', '한결', '마음', '바다', '새봄', '가을', '여름', '이슬', '노을', '빛나', '나래', '아름', '다운', '우리', '누리', '한빛', '소리', '다솜', '가람', '한별', '초롱', '단비', '해솔', '시원', '정의', '인정', '성실', '지원', '현명', '은총', '예지', '세상', '한울', '미래', '진리', '창의', '태양', '영광', '준비', '도움', '서로', '하람', '이음', '나눔', '다인', '수아', '지성', '주원', '예준', '시우', '서연', '하은', '민지', '지우', '유진']);
+const TWO_SURNAMES = ['남궁', '황보', '제갈', '선우', '독고', '사공', '서문', '동방'];
+const givenOf = name => name.length === 3 ? name.slice(1) : name.length === 4 && TWO_SURNAMES.includes(name.slice(0, 2)) ? name.slice(2) : null;
+const SURNAMES = '김이박최정강조윤장임한오서신권황안송류유전홍고문양손배백허남심노하곽성차주우구민진나지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예봉경사부';
+// '○○○ 학생/선생님/어머니'처럼 뒤에 붙는 말로 명단 밖 이름을 찾는다. 이름이 아닌 흔한 말은 뺀다.
+// 뒤에는 조사(과·와·이·의 …)가 붙어도 되지만 '학생회·학생부'처럼 다른 낱말이 이어지면 빼다.
+const OTHER_RE = new RegExp(`(?<![가-힣])([${SURNAMES}][가-힣]{1,2})\\s?(학생|선생님|선생|교사|쌤|담임|씨|님|군|양|어머니|어머님|아버지|아버님|엄마|아빠|보호자|학부모)(?=[이가은는을를과와의에도랑께만]|[^가-힣]|$)`, 'g');
+const NOT_NAME = new Set(['모든', '다른', '이번', '이런', '그런', '기존', '여러', '일부', '전체', '해당', '우리', '같은', '많은', '선배', '후배', '전학', '신입', '우수', '주변', '대표', '부장', '반장', '부반장', '회장', '부회장', '도우미', '친구', '장애', '일반', '특수', '담당', '지도', '교장', '교감', '어떤', '국어', '사회', '도덕', '기술', '정보', '한문', '역사', '과학', '수학', '영어', '음악', '미술', '체육', '진로', '상담', '보건', '사서', '영양', '교무', '학생부', '원어민', '기간제', '방과후', '담임', '교과', '모둠', '조원', '조장', '짝꿍', '이웃', '남녀', '나머지', '각반', '전교', '학년', '학급', '반의', '동료', '여학', '남학', '고학년', '저학년', '어린', '나이', '모르는', '아는', '착한', '바른', '정직한', '성실한', '친한', '이웃집', '도서부', '방송부', '선도부', '학생회', '임원', '위원', '부원', '사회자', '발표자', '지원자', '참가자', '기자', '조사', '이전', '이후', '최근', '현재', '처음', '마지막', '한명', '두명', '세명', '몇몇', '많이', '적은']);
+const ROLE_OF = w => /선생님|선생|교사|쌤|담임/.test(w) ? '[교사]' : /어머니|어머님|아버지|아버님|엄마|아빠|보호자|학부모/.test(w) ? '[보호자]' : /씨|님/.test(w) ? '[다른 사람]' : '[다른 학생]';
+const PII = [
+  ['pii', '주민번호', /\d{6}\s*[-–]\s*[1-4]\d{6}/g, () => '[삭제]'],
+  ['pii', '전화', /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}|0\d{1,2}[-.)\s]\d{3,4}[-.\s]\d{4}/g, () => '[연락처]'],
+  ['pii', '이메일', /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, () => '[이메일]'],
+  ['pii', '생년월일', /(?:생년월일|생일|출생일?)\s*[:：]?\s*(?:(?:19|20)?\d{2}\s*(?:년|[.\-/])\s*\d{1,2}\s*(?:월|[.\-/])\s*\d{1,2}\s*일?\.?|\d{6})|(?:19|20)\d{2}\s*(?:년|[.\-/])\s*\d{1,2}\s*(?:월|[.\-/])\s*\d{1,2}\s*일?\.?\s*(?:생|출생)(?![가-힣])/g, () => '[생년월일]'],
+  ['pii', '학번', /(?:학번|학생\s*번호|개인\s*번호|학생개인번호)\s*[:：]?\s*[A-Z]?\d{4,12}|(?<![\d.,])[1-6](?:0[1-9]|1\d|20)(?:0[1-9]|[1-3]\d|4[0-5])(?![\d.,])/g, () => '[학번]'],
+  ['pii', '주소', /(?:[가-힣]+(?:특별시|광역시|특별자치시|도|시)\s+)?[가-힣]+(?:시|군|구)\s+[가-힣0-9]+(?:읍|면|동|로|길)(?:\s*\d+(?:-\d+)?(?:번길\s*\d+)?)?|[가-힣0-9]+(?:로|길)\s*\d+(?:-\d+)?(?:번길\s*\d+(?:-\d+)?)?(?![가-힣\d])|\d{1,4}\s*동\s*\d{1,4}\s*호/g, () => '[주소]'],
+  ['pii', '학교 이름', /[가-힣]{2,10}(?:초등학교|여자중학교|여자고등학교|중학교|고등학교)/g, () => '[학교]'],
+];
+const SENS = /천식|아토피|당뇨|뇌전증|간질|ADHD|우울증?|불안\s*장애|공황|자해|자살|정신과|심리\s*치료|약물\s*치료|입원|수술|질환|투병|발달\s*지연|지적\s*장애|자폐|난독|틱\s*장애|장애\s*(?:학생|등급|판정)|특수\s*교육\s*대상|기초\s*생활\s*수급|기초\s*수급|수급자|차상위|한\s*부모|조손\s*가정|이혼|별거|가정\s*폭력|학대|방임|위탁\s*가정|보육원|그룹홈|무료\s*급식|교육\s*급여|학교\s*폭력|학폭|가해\s*학생|피해\s*학생|선도\s*위원회|징계|출석\s*정지|흡연|음주|가출|절도|교회|성당|사찰|불교|기독교|천주교|이슬람|다문화|탈북|북한\s*이탈|난민|임신|성폭력|성추행/g;
+
+function on(key, def = true) { return S.toggles.has(key) ? S.toggles.get(key) : def; }
+// 글 하나를 바꾼다. 결과 글 안에 종류원래바꾼 말 표시를 넣어 두고, 미리보기와 내보내기에서 각각 풀어 쓴다.
+function makeEngine() {
+  const hits = new Map(); // key → { kind, label, from, to, n, on }
+  const hit = (kind, label, from, to, def = true) => {
+    const key = kind + '\u0001' + from;
+    let h = hits.get(key); if (!h) { h = { key, kind, label, from, to, n: 0, def }; hits.set(key, h); }
+    h.n++; h.on = on(key, def);
+    // 민감 정보는 바꾸지 않아도 빨간색으로 보여 준다
+    return `${h.on || kind === 'sens' ? kind : 'off'}${from}${h.on ? to : from}`;
+  };
+  // 명단: 성+이름, 이름만. 같은 이름이 둘 이상이면 'S-AAAA 또는 S-BBBB'
+  const byName = new Map(); for (const s of S.roster) { if (!byName.has(s.name)) byName.set(s.name, []); byName.get(s.name).push(s.code); }
+  const fullTo = n => { const c = byName.get(n); return c.length > 1 ? `[${c.join(' 또는 ')}]` : c[0]; };
+  const givens = new Map();
+  for (const s of S.roster) { const g = givenOf(s.name); if (!g || byName.has(g)) continue; if (!givens.has(g)) givens.set(g, []); givens.get(g).push(s.code); }
+  const nameList = [...byName.keys(), ...givens.keys()].sort((a, b) => b.length - a.length);
+  const nameRe = nameList.length ? new RegExp(nameList.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
+  const guard = s => s.split(/([^]*)/); // 이미 바꾼 곳은 다시 건드리지 않는다
+  const each = (text, re, fn) => guard(text).map(part => part.startsWith('') ? part : part.replace(re, fn)).join('');
+  function apply(text) {
+    if (text == null || text === '') return text;
+    let t = String(text);
+    for (const [kind, label, re, to] of PII) t = each(t, re, m => hit(kind, label, m, to(m)));
+    if (nameRe) t = each(t, nameRe, m => byName.has(m) ? hit('code', '학생 이름', m, fullTo(m)) : hit('given', COMMON.has(m) ? '이름만 (흔한 낱말)' : '이름만', m, givens.get(m).length > 1 ? `[${givens.get(m).join(' 또는 ')}]` : givens.get(m)[0]));
+    t = each(t, OTHER_RE, (m, nm, role) => NOT_NAME.has(nm) || /[부과실회단]$/.test(nm) ? m : hit('other', '명단 밖 이름', nm, ROLE_OF(role)) + (m.slice(nm.length)));
+    t = each(t, SENS, m => hit('sens', '민감 정보', m, '[민감 정보]', false));
+    return t;
+  }
+  return { apply, hits, byName };
+}
+const plain = t => String(t ?? '').replace(/[^]*[^]*([^]*)/g, '$1');
+const marked = t => esc(String(t ?? '')).replace(/([^]*)[^]*([^]*)/g, (m, k, to) => `<mark class="k-${k === 'given' ? 'code' : k}">${to}</mark>`);
+
+// 엑셀 자료: 개인정보 칸(연락처·주소·생년월일 …)은 통째로 빼고, 이름 칸은 명단으로 코드화, 나머지 칸은 글로 바꾼다.
+const DROP_HEAD = /학생개인번호|개인번호|학번|연락처|전화|휴대|핸드폰|주소|생년월일|생일|주민|보호자|학부모|부모|이메일|e-?mail|링크|url|비밀번호|토큰|token/i;
+function convertGrid(grid, eng, notes, label) {
+  let hr = -1; for (let r = 0; r < Math.min(grid.length, 10); r++) if ((grid[r] || []).some(v => /^(성명|이름|학생명)$/.test(String(v).replace(/\s/g, '')))) { hr = r; break; }
+  const head = (grid[hr >= 0 ? hr : 0] || []).map(v => String(v).replace(/\s/g, ''));
+  const drop = new Set(head.map((h, i) => h && DROP_HEAD.test(h) ? i : -1).filter(i => i >= 0));
+  const nameCol = hr >= 0 ? head.findIndex(h => /^(성명|이름|학생명)$/.test(h)) : -1;
+  if (drop.size) notes.push(`${label}: 개인정보 칸(${[...drop].map(i => head[i]).join(', ')})은 빼고 보내요.`);
+  return grid.map((row, r) => row.map((v, i) => {
+    if (r > hr && i === nameCol && hr >= 0) {
+      const nm = cleanName(v); if (!nm) return '';
+      if (eng.byName.has(nm)) return eng.apply(nm); // 바꾼 횟수에도 넣는다
+      return isName(nm) ? '[명단 밖 학생]' : eng.apply(v);
+    }
+    return eng.apply(v);
+  }).filter((_, i) => !drop.has(i)));
+}
+const gridText = g => g.filter(r => r.some(v => String(v).trim())).map(r => r.map(v => String(v ?? '').replace(/\n/g, ' ')).join('\t')).join('\n');
+
+function convertAll() {
+  const eng = makeEngine(), notes = [], parts = [];
+  for (const d of S.datas) {
+    if (d.error) continue;
+    if (d.kind === 'sheet') for (const sh of d.sheets) {
+      const g = convertGrid(sh.grid, eng, notes, `${d.name} [${sh.name}]`);
+      if (g.some(r => r.some(v => String(v).trim()))) parts.push({ name: `${baseName(d.name)}${d.sheets.length > 1 ? ' - ' + sh.name : ''}`, kind: 'sheet', grid: g, text: gridText(g) });
+    } else parts.push({ name: baseName(d.name), kind: 'text', text: eng.apply(docText(d.blocks)) });
+  }
+  const memo = $('memo').value.trim(); if (memo) parts.push({ name: '메모', kind: 'text', text: eng.apply(memo) });
+  const ask = eng.apply($('ask').value.trim()), subject = eng.apply($('subject').value.trim());
+  return { eng, notes, parts, ask, subject };
+}
+
+// ═════════ 화면 갱신 ═════════
+const KIND_INFO = {
+  code: ['학생 이름 → 코드', '명단에 있는 학생 이름이에요.'],
+  given: ['성을 뺀 이름 → 코드', "이름이 아닌 뜻으로 쓰인 낱말(예: '하늘을 보며', '지우고')은 체크를 풀어 주세요. '흔한 낱말'은 특히 한 번 더 봐 주세요."],
+  other: ['명단 밖 이름', "'○○○ 학생·선생님·어머니'처럼 쓴 이름이에요. 이름이 아니면 체크를 풀어 주세요."],
+  pii: ['개인정보', '연락처·생년월일·학번·주소·학교 이름이에요.'],
+  sens: ['민감 정보 (표시만)', '생기부에 꼭 필요하지 않다면 메모에서 지우거나, 체크해서 [민감 정보]로 바꾸세요.'],
+};
+function refresh() {
+  const ready = S.roster.length > 0 && (S.datas.some(d => !d.error) || $('memo').value.trim());
+  $('reviewCard').hidden = $('sendCard').hidden = !ready;
+  if (!ready) { S.result = null; return; }
+  const res = S.result = convertAll();
+  const hits = [...res.eng.hits.values()];
+  const sum = k => hits.filter(h => h.kind === k && h.on).reduce((a, h) => a + h.n, 0);
+  const sensLeft = hits.filter(h => h.kind === 'sens' && !h.on).reduce((a, h) => a + h.n, 0);
+  $('sumChips').innerHTML = [
+    ['학생 이름 → 코드', sum('code') + sum('given'), 'ok'], ['명단 밖 이름', sum('other'), sum('other') ? 'warn' : ''], ['개인정보', sum('pii'), ''],
+    ['민감 정보 표시', sensLeft, sensLeft ? 'bad' : ''],
+  ].map(([k, v, c]) => `<span class="chip ${c}">${k} <b>${v}</b>곳</span>`).join('') + res.notes.map(n => `<span class="chip">${esc(n)}</span>`).join('');
+  $('hits').innerHTML = Object.entries(KIND_INFO).map(([k, [title, hint]]) => {
+    const list = hits.filter(h => h.kind === k).sort((a, b) => b.n - a.n);
+    if (!list.length) return '';
+    return `<div class="hitbox"><h3><span class="dot d-${k === 'given' ? 'code' : k}"></span>${title} <span class="muted small">${list.length}가지</span></h3><p class="hint">${hint}</p><div class="hitlist">${list.map(h => `<label title="${esc(h.label)}"><input type="checkbox" data-k="${esc(h.key)}"${h.on ? ' checked' : ''}>${esc(h.from)} <span class="arrow">→</span> <small>${esc(h.to)}</small> <small>${h.n}곳</small>${h.label.includes('흔한') ? ' <span class="tagc">흔한 낱말</span>' : ''}</label>`).join('')}</div></div>`;
+  }).join('');
+  $('hits').querySelectorAll('input[data-k]').forEach(cb => cb.addEventListener('change', () => { S.toggles.set(cb.dataset.k, cb.checked); S.ack = false; refresh(); }));
+  const sel = $('pvSel'), keep = sel.value;
+  sel.innerHTML = res.parts.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('');
+  if (keep && +keep < res.parts.length) sel.value = keep;
+  renderPv();
+  renderFinal();
+}
+function renderPv() { const p = S.result?.parts[+$('pvSel').value || 0]; $('pv').innerHTML = p ? marked(p.text.length > 30000 ? p.text.slice(0, 30000) + '\n…(앞부분만 보여요)' : p.text) : ''; }
+$('pvSel').addEventListener('change', renderPv);
+
+// 보내기 전 마지막 검사: 보낼 글에 명단 이름·명단 밖 이름 후보·민감 정보·긴 숫자가 남았는지
+function finalCheck() {
+  const out = chatText(), warn = [];
+  const names = new Set(); for (const s of S.roster) { if (out.includes(s.name)) names.add(s.name); }
+  const offGiven = [...S.result.eng.hits.values()].filter(h => (h.kind === 'given' || h.kind === 'other') && !h.on);
+  if (names.size) warn.push(`명단 학생 이름이 그대로 남았어요: ${[...names].slice(0, 6).join(', ')}${names.size > 6 ? ' 외' : ''}`);
+  if (offGiven.length) warn.push(`체크를 푼 낱말 ${offGiven.length}가지는 그대로 보내요(${offGiven.slice(0, 5).map(h => h.from).join(', ')}). 이름이 아닌지 한 번 더 확인해 주세요.`);
+  const sens = [...S.result.eng.hits.values()].filter(h => h.kind === 'sens' && !h.on);
+  if (sens.length) warn.push(`민감 정보로 보이는 말 ${sens.reduce((a, h) => a + h.n, 0)}곳이 그대로 있어요(${sens.slice(0, 5).map(h => h.from).join(', ')}). 생기부에 필요한 내용인지 확인해 주세요.`);
+  const longNum = [...out.matchAll(/(?<![\d-])\d{6,}(?![\d-])/g)].map(m => m[0]);
+  if (longNum.length) warn.push(`긴 숫자 ${longNum.length}개가 있어요(${longNum.slice(0, 3).join(', ')}). 개인번호가 아닌지 확인해 주세요.`);
+  return { warn, size: out.length };
+}
+function renderFinal() {
+  const { warn, size } = finalCheck();
+  const box = $('final');
+  box.className = 'final ' + (warn.length ? 'warn' : 'ok');
+  box.innerHTML = warn.length
+    ? `<b>보내기 전에 확인해 주세요</b><ul>${warn.map(w => `<li>${esc(w)}</li>`).join('')}</ul><label class="ack"><input type="checkbox" id="ack"${S.ack ? ' checked' : ''}> 확인했어요. 이대로 보내도 돼요.</label>`
+    : '<b>남은 학생 이름이나 개인정보가 없어요.</b> <span class="help">그래도 미리보기를 한 번 훑어보세요.</span>';
+  const ok = !warn.length || S.ack;
+  $('copyChat').disabled = $('zipCode').disabled = !ok;
+  if ($('ack')) $('ack').addEventListener('change', e => { S.ack = e.target.checked; renderFinal(); });
+  $('sizeNote').textContent = size > 60000 ? `글이 ${Math.round(size / 1000)}천 자예요. 너무 길면 채팅에 한 번에 안 들어갈 수 있어요. 반별로 나눠 보내거나 zip을 쓰세요.` : `${size.toLocaleString()}자`;
+}
+
+// ═════════ 내보내기 ═════════
+const FIELD_NAME = { 교과: '교과 세부능력 및 특기사항', 자유학기: '자유학기 세부능력 및 특기사항', 자율: '자율·자치활동 특기사항', 동아리: '동아리활동 특기사항', 진로: '진로활동 특기사항', 행동: '행동특성 및 종합의견' };
+function requestLines(mode) {
+  const f = $('field').value, lim = QC.LIMIT[f], r = S.result;
+  const codes = [...new Set(S.roster.map(s => s.code))];
+  return [
+    `[생기부 작성 요청] ${FIELD_NAME[f]}${r.subject ? ' · ' + plain(r.subject) : ''}`,
+    '',
+    '이 글의 학생은 모두 코드(S-로 시작)로 바뀌어 있고 실명은 없습니다. [ ] 안의 말은 개인정보를 지운 자리, [S-… 또는 S-…]는 같은 이름이라 누구인지 정하지 못한 자리입니다.',
+    '',
+    '할 일',
+    `1. 아래 자료를 바탕으로 학생마다 '${FIELD_NAME[f]}'을(를) 써 주세요. 나이스 기준 ${lim.toLocaleString()}Byte(한글 약 ${Math.floor(lim / 3)}자)를 넘지 않게 해 주세요.`,
+    '2. 학교생활기록부 기재요령을 지켜 주세요(교내외 대회·공인어학시험·사교육·논문·부모 배경 등 기재 금지, 명사형 종결 ~함/~음).',
+    '3. 자료에 근거가 없는 내용은 지어내지 말아 주세요. 자료가 없는 학생은 "(자료 없음)"이라고만 써 주세요.',
+    '4. [S-… 또는 S-…] 표시가 걸린 내용은 어느 학생인지 추측하지 말고 쓰지 말아 주세요.',
+    '5. 문장 안에는 학생 코드나 이름을 쓰지 마세요(주어 생략).',
+    mode === 'code'
+      ? '6. 결과는 이 폴더의 결과 폴더에 결과.txt로 저장해 주세요. 한 줄에 한 학생씩 "S-○○○○: 문장" 꼴로 써 주세요. saenggibu-writer 스킬로 쓰고 human-teacher 스킬로 검수해 주세요.'
+      : '6. 답은 다른 설명 없이, 한 학생마다 한 줄로 "S-○○○○: 문장" 꼴로만 써 주세요. (선생님이 이 형식으로 실명을 되돌립니다)',
+    '',
+    `[학생 코드 ${codes.length}명]`,
+    codes.join(', '),
+    '',
+    '[선생님 요청]',
+    plain(r.ask) || '(없음)',
+  ];
+}
+function chatText() {
+  const r = S.result;
+  return [...requestLines('chat'), '', ...r.parts.flatMap(p => [`[자료: ${p.name}]`, plain(p.text), ''])].join('\n');
+}
+$('copyChat').addEventListener('click', () => copyText(chatText(), '복사했어요. claude.ai 채팅에 붙여넣으세요(Ctrl+V).'));
+$('zipCode').addEventListener('click', async () => {
+  const r = S.result, zip = new JSZip(), d = new Date(), stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const root = zip.folder('가명자료_' + stamp);
+  root.file('작성요청.txt', '﻿' + [...requestLines('code'), '', '[자료]', ...r.parts.map(p => `- 자료/${p.name}${p.kind === 'sheet' ? '.xlsx' : '.txt'}`)].join('\r\n'));
+  for (const p of r.parts) {
+    if (p.kind === 'sheet') { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(p.grid.map(row => row.map(plain))), 'Sheet1'); root.file(`자료/${p.name}.xlsx`, XLSX.write(wb, { bookType: 'xlsx', type: 'array' })); }
+    else root.file(`자료/${p.name}.txt`, '﻿' + plain(p.text).replace(/\n/g, '\r\n'));
+  }
+  root.folder('결과');
+  saveBlob(await zip.generateAsync({ type: 'blob' }), `가명자료_${stamp}.zip`);
+  toast('받았어요. 압축을 풀어 Claude Code에 "작성요청.txt대로 써줘"라고 하세요.');
+});
+
+// ═════════ ② 실명으로 되돌리기 ═════════
+function refreshBack() {
+  const has = S.roster.length > 0;
+  $('backState').innerHTML = has
+    ? `명단 <b>${S.roster.length}명</b> · ${$('secret').value.trim() ? '비밀 단어 입력됨' : '<b style="color:var(--warn)">비밀 단어 없음</b>(① 탭에서 비워 두고 만든 코드라면 이 창에서는 그대로 되돌릴 수 있어요)'}`
+    : '<b style="color:var(--warn)">명단이 없어요.</b> ① 탭에서 같은 명단을 넣고, 같은 비밀 단어를 넣어 주세요.';
+  $('secret2').value = $('secret').value;
+  parseAnswer();
+}
+// "S-K7QX: 문장" 꼴을 찾는다. 앞에 붙은 -, *, 번호, **굵게** 는 무시하고, 다음 코드가 나오기 전까지가 그 학생 글이다.
+function parseAnswer() {
+  const text = $('answer').value;
+  const re = /^[ \t>*#\-•\d.)]*\**\[?(S-[A-Z0-9]{4,6})\]?\**\s*[:：\-–)]\s*/gm;
+  const hits = [...text.matchAll(re)], out = new Map();
+  hits.forEach((h, i) => {
+    const end = i + 1 < hits.length ? hits[i + 1].index : text.length;
+    const body = text.slice(h.index + h[0].length, end).replace(/\*\*/g, '').trim();
+    if (body) out.set(h[1], (out.get(h[1]) ? out.get(h[1]) + '\n' : '') + body);
+  });
+  renderBack(out);
+}
+let aTimer; $('answer').addEventListener('input', () => { clearTimeout(aTimer); aTimer = setTimeout(parseAnswer, 250); });
+dropZone($('aDrop'), $('aFile'), async files => {
+  const f = files[0];
+  try {
+    if (/\.(xlsx|xls|csv)$/i.test(f.name)) {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const grid = sheetGrid(wb.Sheets[wb.SheetNames[0]]);
+      $('answer').value = grid.map(r => { const i = r.findIndex(v => /^S-[A-Z0-9]{4,6}$/.test(String(v).trim())); if (i < 0) return ''; const body = r.slice(i + 1).filter(v => String(v).trim() && !/^S-/.test(v)).sort((a, b) => String(b).length - String(a).length)[0] || ''; return `${String(r[i]).trim()}: ${body}`; }).filter(Boolean).join('\n');
+    } else $('answer').value = await f.text();
+    parseAnswer(); toast(`${f.name}을(를) 읽었어요.`);
+  } catch { toast('파일을 읽지 못했어요.'); }
+});
+let BACK = [];
+function renderBack(map) {
+  const field = $('field').value, lim = QC.LIMIT[field];
+  const nameOf = new Map(S.roster.map(s => [s.code, s]));
+  BACK = [];
+  const unknown = [], inText = [];
+  for (const [code, body0] of map) {
+    const s = nameOf.get(code);
+    if (!s) { unknown.push(code); continue; }
+    // 문장 안에 코드가 남았으면 빼고 알린다 (생기부에는 이름을 쓰지 않는다)
+    let body = body0;
+    if (/S-[A-Z0-9]{4,6}/.test(body)) { inText.push(s.name); body = body.replace(/\s*\[?S-[A-Z0-9]{4,6}(?:\s*또는\s*S-[A-Z0-9]{4,6})*\]?\s*(?:학생)?(?:은|는|이|가|의|을|를)?\s*/g, ' ').replace(/ {2,}/g, ' ').trim(); }
+    const none = /^\(?자료\s*없음\)?\.?$/.test(body);
+    BACK.push({ s, body: none ? '' : body, none, issues: none ? [] : QC.check(body, field) });
+  }
+  const missing = S.roster.filter(s => !map.has(s.code));
+  BACK.sort((a, b) => (a.s.g || 0) - (b.s.g || 0) || (a.s.b || 0) - (b.s.b || 0) || (a.s.n || 0) - (b.s.n || 0));
+  $('resCard').hidden = !map.size;
+  if (!map.size) return;
+  const over = BACK.filter(r => QC.bytes(r.body) > lim).length, bad = BACK.filter(r => r.issues.some(i => i.sev === 3)).length;
+  $('resChips').innerHTML = [`<span class="chip ok">되돌린 학생 <b>${BACK.filter(r => !r.none).length}</b>명</span>`, BACK.some(r => r.none) ? `<span class="chip">자료 없음 <b>${BACK.filter(r => r.none).length}</b>명</span>` : '', over ? `<span class="chip bad">Byte 넘음 <b>${over}</b>명</span>` : '', bad ? `<span class="chip bad">기재 금지 후보 <b>${bad}</b>명</span>` : ''].join('');
+  const notes = [];
+  if (!S.roster.length) notes.push('명단이 없어서 실명으로 바꿀 수 없어요. ① 탭에서 명단과 비밀 단어를 넣어 주세요.');
+  else if (unknown.length) notes.push(`명단에서 찾지 못한 코드 ${unknown.length}개(${unknown.slice(0, 4).join(', ')}): 비밀 단어나 명단이 ①에서 쓴 것과 다른지 확인해 주세요.`);
+  if (missing.length && S.roster.length && BACK.length) notes.push(`답이 없는 학생 ${missing.length}명: ${missing.slice(0, 8).map(s => s.name).join(', ')}${missing.length > 8 ? ' 외' : ''}`);
+  if (inText.length) notes.push(`문장 안에 코드가 들어 있던 학생 ${inText.length}명(${inText.slice(0, 5).join(', ')})은 코드를 빼고 보여 줘요. 문장이 자연스러운지 확인해 주세요.`);
+  $('resNote').hidden = !notes.length; $('resNote').innerHTML = notes.map(esc).join('<br>');
+  $('resTable').innerHTML = `<thead><tr><th>학년·반·번호</th><th>이름</th><th>기록</th><th class="r">Byte</th><th></th></tr></thead><tbody>${BACK.map((r, i) => {
+    const n = QC.bytes(r.body), iss = r.issues.filter(x => x.sev >= 2).slice(0, 4);
+    return `<tr><td class="num">${esc(labelOf(r.s))}</td><td><b>${esc(r.s.name)}</b></td><td class="txt">${r.none ? '<span class="muted">(자료 없음)</span>' : esc(r.body)}${iss.map(x => `<span class="issue${x.sev === 3 ? ' bad' : ''}">${esc(x.msg)}</span>`).join('')}</td><td class="r byte${n > lim ? ' over' : ''}">${n.toLocaleString()}<small>/${lim.toLocaleString()}</small></td><td><button class="btn" data-copy="${i}"${r.none ? ' disabled' : ''}>복사</button></td></tr>`;
+  }).join('')}</tbody>`;
+  $('resTable').querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => copyText(BACK[+b.dataset.copy].body, `${BACK[+b.dataset.copy].s.name} 기록을 복사했어요.`)));
+}
+$('resCopy').addEventListener('click', () => copyText(BACK.map(r => [labelOf(r.s), r.s.name, r.body.replace(/\n/g, ' ')].join('\t')).join('\n'), '복사했어요. 엑셀에 붙여넣으면 칸이 나뉘어요.'));
+$('resXlsx').addEventListener('click', () => {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['학년', '반', '번호', '성명', FIELD_NAME[$('field').value], 'Byte'], ...BACK.map(r => [r.s.g ?? '', r.s.b ?? '', r.s.n ?? '', r.s.name, r.body, QC.bytes(r.body)])]), '기록');
+  saveBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })]), `생기부_${$('field').value}_실명.xlsx`);
+});
+// 나이스 업로드 양식(실명)에 채우기: 성명과 번호(있으면 반)가 맞는 학생 행의 고른 칸에 넣는다.
+let FORM = null;
+dropZone($('fDrop'), $('fFile'), async files => {
+  const f = files[0];
+  try {
+    const buf = await f.arrayBuffer(), wb = XLSX.read(buf, { type: 'array' }), sn = wb.SheetNames[0], grid = sheetGrid(wb.Sheets[sn]);
+    let hr = -1; for (let r = 0; r < Math.min(grid.length, 10); r++) if (grid[r].some(v => /^(성명|이름)$/.test(String(v).replace(/\s/g, '')))) { hr = r; break; }
+    if (hr < 0) throw 0;
+    const head = grid[hr].map(v => String(v).replace(/\s/g, ''));
+    const ID = /^(학년도|학기|학년|반|번호|반\/번호|학생개인번호|성명|이름|과목|과목명|과목코드|교과|교과명|성별)$/;
+    const cols = head.map((h, i) => h && !ID.test(h) ? i : -1).filter(i => i >= 0);
+    FORM = { name: f.name, buf, sn, hr, head, grid };
+    $('fCol').innerHTML = cols.map(i => `<option value="${i}">${esc(grid[hr][i])}</option>`).join('');
+    $('fRow').hidden = !cols.length; $('fNote').textContent = cols.length ? '' : '기록을 넣을 칸을 찾지 못했어요.';
+    toast(`${f.name}: 학생 ${grid.length - hr - 1}행`);
+  } catch { toast('나이스 업로드 양식으로 읽지 못했어요.'); }
+});
+$('fGo').addEventListener('click', () => {
+  if (!FORM) return;
+  const wb = XLSX.read(FORM.buf, { type: 'array' }), ws = wb.Sheets[FORM.sn], col = +$('fCol').value;
+  const h = FORM.head, ci = re => h.findIndex(x => re.test(x));
+  const cName = ci(/^(성명|이름)$/), cNum = ci(/^번호$/), cBan = ci(/^반$/), cBn = ci(/^반\/번호$/);
+  let filled = 0; const miss = [];
+  for (let r = FORM.hr + 1; r < FORM.grid.length; r++) {
+    const row = FORM.grid[r], name = cleanName(row[cName]); if (!name) continue;
+    let ban = cBan >= 0 ? toInt(row[cBan]) : null, num = cNum >= 0 ? toInt(row[cNum]) : null;
+    if (cBn >= 0) { const m = String(row[cBn]).match(/(\d+)\s*\/\s*(\d+)/); if (m) { ban = +m[1]; num = +m[2]; } }
+    const cand = BACK.filter(x => x.s.name === name && !x.none && (num == null || x.s.n == null || x.s.n === num) && (ban == null || x.s.b == null || x.s.b === ban));
+    if (cand.length !== 1) { if (BACK.some(x => x.s.name === name)) miss.push(name); continue; }
+    ws[XLSX.utils.encode_cell({ r, c: col })] = { t: 's', v: cand[0].body }; filled++;
+  }
+  saveBlob(new Blob([XLSX.write(wb, { bookType: FORM.name.toLowerCase().endsWith('.xls') ? 'xls' : 'xlsx', type: 'array' })]), baseName(FORM.name) + '_채움' + (FORM.name.toLowerCase().endsWith('.xls') ? '.xls' : '.xlsx'));
+  $('fNote').textContent = `${filled}명을 채웠어요.${miss.length ? ` 못 채운 학생: ${miss.slice(0, 6).join(', ')}` : ''}`;
+});
+</script>
+</body>
+</html>

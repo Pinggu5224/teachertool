@@ -170,6 +170,7 @@ const I = {
   hwp: '<rect x="3.5" y="4" width="11" height="16" rx="1.5"/><rect x="16.5" y="4" width="4" height="16" rx="1"/><path d="M6.5 8.5h5M6.5 12h5M6.5 15.5h3"/>',
   grade: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/>',
   check: '<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="m9 14 2 2 4-4"/>',
+  pseudo: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/><path d="M7 8.2h10"/>',
   qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/>',
   gear: '<path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
 };
@@ -183,6 +184,7 @@ const TOOLS = [
   { g: 'doc', c: 'doc', name: 'docs', url: 'tools/docs.html#pdf', icon: 'pdf', short: 'PDF', title: 'PDF 편집', desc: '합치기, 쪽 골라내기, 돌리기, 글 뽑기' },
   { g: 'doc', c: 'doc', name: 'image', url: 'tools/image.html', icon: 'mask', short: '사진편집', title: '사진 편집', desc: '얼굴·이름 가리기, 자르기, 명단 가리기' },
   { g: 'class', c: 'class', name: 'seat', url: 'tools/seat.html', icon: 'seat', short: '자리', title: '자리뽑기', desc: '규칙을 지키며 자리 뽑기, 자리표 출력' },
+  { g: 'class', c: 'record', name: 'pseudo', url: 'tools/pseudo.html', icon: 'pseudo', short: '가명', title: '생기부 가명 처리', desc: 'Claude에 보낼 자료의 이름·개인정보 바꾸기' },
   { g: 'class', c: 'record', name: 'check', url: 'tools/check.html', icon: 'check', short: '생기부', title: '생기부 점검', desc: '일람표·PDF를 기재요령 기준으로 점검' },
   { g: 'class', c: 'etc', name: 'qr', url: 'tools/qr.html', icon: 'qr', short: 'QR', title: 'QR 만들기', desc: '설문·자료 주소를 QR 그림으로' },
 ];const svg = k => `<svg viewBox="0 0 24 24">${I[k]}</svg>`;
