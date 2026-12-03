@@ -18,7 +18,18 @@
 .steps b { display: block; color: var(--ink); font-size: .95rem; margin-bottom: 2px; }
 .steps .now { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
 .steps i { font-style: normal; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--c); color: #fff; font-size: .75rem; font-weight: 800; margin-right: 6px; }
+.steps .done { opacity: .6; }
+.steps .done i { background: var(--ok); }
 @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+/* 복사 뒤 할 일, 답 붙여넣기 칸 */
+.tip { font-size: .9rem; line-height: 1.6; background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; }
+.howto { margin: 0; padding-left: 22px; font-size: .9rem; color: var(--ink-2); line-height: 1.7; }
+.card.back { border-width: 2px; }
+.card.back.wait { border-color: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 18%, transparent); }
+/* 학생별 자료 확인 */
+.cover { border-radius: 12px; padding: 10px 14px; font-size: .9rem; line-height: 1.6; }
+.cover.ok { background: var(--ok-soft); } .cover.warn { background: var(--warn-soft); } .cover.bad { background: var(--bad-soft); }
+.cover ul { margin: 4px 0 0; padding-left: 20px; }
 /* 번호 붙은 카드 */
 .card { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; background: var(--surface); }
 .card > h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -94,8 +105,7 @@ td .issue.bad { color: var(--bad); }
   <header class="w-head">
     <h1>생기부 가명 처리</h1>
     <nav class="w-tabs" id="tabs">
-      <button data-tab="hide" class="on">① 가명으로 바꾸기</button>
-      <button data-tab="back">② 실명으로 되돌리기</button>
+      <button data-tab="hide" class="on">가명 처리</button>
       <button data-tab="guide">사용 안내</button>
     </nav>
     <span class="local"><b>서버에 올리지 않아요</b> 명단·자료는 이 PC 안에서만 바꿔요</span>
@@ -103,11 +113,11 @@ td .issue.bad { color: var(--bad); }
 
   <!-- ═════════ ① 가명으로 바꾸기 ═════════ -->
   <section class="w-body" data-pane="hide">
-    <p class="when"><b>이럴 때 써요</b> 수행평가 결과·관찰 메모로 Claude에게 생기부 초안을 부탁하고 싶은데, 학생 이름이나 개인정보가 나가는 게 걱정될 때. 이름은 코드로, 개인정보는 [ ]로 바꾼 글만 Claude에 보내고, 답을 받으면 ② 탭에서 다시 실명으로 돌려요. 처음이면 <button class="link" data-go="guide">사용 안내</button>를 먼저 보세요.</p>
-    <div class="steps">
-      <div class="now"><b><i>1</i>가명으로 바꾸기</b>명단과 자료를 넣고, 바뀐 곳을 확인해요</div>
-      <div><b><i>2</i>Claude에 붙여넣기</b>복사한 글을 Claude 채팅에 붙여넣어요</div>
-      <div><b><i>3</i>실명으로 되돌리기</b>Claude의 답을 ② 탭에 붙여넣어요</div>
+    <p class="when"><b>이럴 때 써요</b> 수행평가 결과·관찰 메모로 Claude에게 생기부 초안을 부탁하고 싶은데, 학생 이름이나 개인정보가 나가는 게 걱정될 때. 이름은 코드로 바꾼 글만 Claude에 보내고, 받은 답은 <b>이 화면 맨 아래 칸</b>에 붙여넣으면 실명으로 돌아와요. 처음이면 <button class="link" data-go="guide">사용 안내</button>를 먼저 보세요.</p>
+    <div class="steps" id="steps">
+      <div data-step="1"><b><i>1</i>명단·자료 넣기</b>1~4번 칸을 채워요</div>
+      <div data-step="2"><b><i>2</i>복사해서 Claude에</b>6번 칸에서 복사해 claude.ai에 붙여넣어요</div>
+      <div data-step="3"><b><i>3</i>답을 7번 칸에</b>Claude의 답을 복사해 맨 아래 7번 칸에 붙여넣어요</div>
     </div>
 
     <div class="card">
@@ -132,6 +142,8 @@ td .issue.bad { color: var(--bad); }
 
     <div class="card">
       <h2><span class="n">3</span>학생 자료 <span class="sub">— 수행평가 결과, 관찰 메모, 활동지</span></h2>
+      <p class="tip"><b>자료는 여기에만 넣으세요.</b> 6번에서 복사하는 글 안에 이 자료가 (이름을 코드로 바꾼 채) 다 들어가요. 그래서 Claude에는 <b>파일을 따로 올리지 않고</b> 복사한 글만 붙여넣으면 돼요. 실명이 든 원본 파일을 Claude에 올리면 가명 처리한 의미가 없어져요.</p>
+      <p class="help">자료에는 학생 이름(엑셀은 이름 칸 대신 번호·학번 칸도 돼요)이 있어야 누구 자료인지 알 수 있어요. 학생마다 파일이 따로면 파일 이름에 학생 이름을 넣어 주세요(예: 김가람_보고서.hwp).</p>
       <div class="drop" id="dDrop"><b>자료 파일을 넣으세요</b>엑셀·한글(HWP·HWPX)·PDF·워드·텍스트<input type="file" id="dFile" accept=".xlsx,.xls,.csv,.hwp,.hwpx,.pdf,.docx,.txt,.md" multiple hidden></div>
       <div class="files" id="dFiles"></div>
       <label class="field"><span>메모 (직접 쓰거나 붙여넣기)</span><textarea id="memo" style="min-height:130px" placeholder="김가람: 모둠 발표에서 자료 조사를 맡아…&#10;이나래: 수행평가 보고서에서…"></textarea></label>
@@ -156,6 +168,7 @@ td .issue.bad { color: var(--bad); }
     <div class="card" id="reviewCard" hidden>
       <h2><span class="n">5</span>바뀐 곳 확인 <span class="sub">— 이름이 아닌데 바뀐 곳은 체크를 풀어 주세요</span></h2>
       <div class="chips" id="sumChips"></div>
+      <div class="cover" id="cover" hidden></div>
       <div class="hits" id="hits"></div>
       <div class="row"><label class="field" style="flex:0 0 auto"><span>미리보기</span><select id="pvSel"></select></label><span class="grow"></span>
         <span class="legend"><span><span class="dot d-code"></span> 학생 코드</span><span><span class="dot d-other"></span> 명단 밖 이름</span><span><span class="dot d-pii"></span> 개인정보</span><span><span class="dot d-sens"></span> 민감 정보</span></span></div>
@@ -170,28 +183,23 @@ td .issue.bad { color: var(--bad); }
         <button class="btn big" id="zipCode">Claude Code용 폴더(zip) 받기</button>
         <span class="help" id="sizeNote"></span>
       </div>
-      <p class="help">복사한 글을 claude.ai 채팅에 붙여넣으면 Claude가 학생마다 <b>S-○○○○: 문장</b> 꼴로 답해요. 답을 통째로 복사해 <button class="link" data-go="back">② 실명으로 되돌리기</button>에 붙여넣으세요.</p>
+      <ol class="howto">
+        <li><b>Claude 채팅용으로 복사</b>를 누르고, claude.ai 새 채팅에 붙여넣어요(Ctrl+V). 요청과 자료가 이 글 하나에 다 들어 있으니 <b>파일은 따로 올리지 않아요.</b></li>
+        <li>Claude가 답을 다 쓰면, 답 아래의 <b>복사 버튼</b>을 누르거나 답 전체를 끌어서 복사해요.</li>
+        <li>이 창으로 돌아와 <b>바로 아래 7번 칸</b>에 붙여넣어요. 이 창은 닫지 말고 그대로 두세요.</li>
+      </ol>
     </div>
-  </section>
 
-  <!-- ═════════ ② 실명으로 되돌리기 ═════════ -->
-  <section class="w-body" data-pane="back" hidden>
-    <p class="when"><b>이럴 때 써요</b> Claude가 쓴 답(S-○○○○: 문장)을 실명으로 바꾸고, 기재요령·Byte를 점검한 뒤 엑셀이나 나이스 양식으로 받을 때.</p>
-    <div class="card">
-      <h2><span class="n">1</span>명단과 비밀 단어</h2>
+    <div class="card back" id="backCard">
+      <h2><span class="n">7</span>Claude의 답 붙여넣기 <span class="sub">— 코드가 실명으로 돌아와요</span></h2>
       <p class="help" id="backState"></p>
-      <div class="row" id="backKeyRow">
-        <button class="btn" data-go="hide">① 탭에서 명단 넣기</button>
-        <span class="secret"><input type="password" id="secret2" autocomplete="off" placeholder="① 탭에서 쓴 비밀 단어"><span class="help">① 탭과 같은 칸이에요</span></span>
-      </div>
-    </div>
-    <div class="card">
-      <h2><span class="n">2</span>Claude의 답</h2>
-      <label class="field"><span>답을 통째로 붙여넣기</span><textarea id="answer" style="min-height:180px" placeholder="S-K7QX: 모둠 활동에서 자료 조사를 맡아…&#10;S-M3TR: …"></textarea></label>
-      <div class="drop" id="aDrop" style="padding:14px"><b>또는 결과 파일을 넣으세요</b>Claude Code가 만든 결과.txt나 엑셀<input type="file" id="aFile" accept=".txt,.md,.xlsx,.xls,.csv" hidden></div>
+      <label class="field"><span>Claude의 답을 통째로 붙여넣으세요</span><textarea id="answer" style="min-height:180px" placeholder="여기에 붙여넣기 (Ctrl+V)&#10;&#10;S-K7QX: 모둠 활동에서 자료 조사를 맡아…&#10;S-M3TR: …"></textarea></label>
+      <details><summary>Claude Code를 썼다면: 결과 파일 넣기</summary>
+        <div class="drop" id="aDrop" style="padding:14px;margin-top:8px"><b>결과 파일을 넣으세요</b>Claude Code가 만든 결과.txt나 엑셀<input type="file" id="aFile" accept=".txt,.md,.xlsx,.xls,.csv" hidden></div>
+      </details>
     </div>
     <div class="card" id="resCard" hidden>
-      <h2><span class="n">3</span>확인하고 받기</h2>
+      <h2><span class="n">8</span>실명으로 확인하고 받기</h2>
       <div class="chips" id="resChips"></div>
       <div class="note" id="resNote" hidden></div>
       <div class="tbl-wrap"><table id="resTable"></table></div>
@@ -224,12 +232,12 @@ td .issue.bad { color: var(--bad); }
       <section>
         <h2>순서</h2>
         <ol>
-          <li><b>① 가명으로 바꾸기</b> 탭에서 <span class="ui">학생 명단</span>을 넣어요. 명렬표, 나이스 업로드 양식, 자리뽑기에 넣어 둔 명단 다 돼요.</li>
+          <li><b>가명 처리</b> 화면 1번 칸에 <span class="ui">학생 명단</span>을 넣어요. 명렬표, 나이스 업로드 양식, 자리뽑기에 넣어 둔 명단 다 돼요.</li>
           <li><span class="ui">비밀 단어</span>를 정해요. 내일 다시 되돌리려면 꼭 넣고 기억해 두세요.</li>
-          <li><span class="ui">학생 자료</span>(수행평가 엑셀, 관찰 메모, 한글·PDF)를 넣고 <span class="ui">항목</span>을 골라요.</li>
-          <li><span class="ui">바뀐 곳 확인</span>에서 색칠된 곳을 훑어봐요. 이름이 아닌데 바뀐 말(예: ‘하늘을 보며’의 하늘)은 체크를 풀어요.</li>
-          <li><span class="ui">Claude 채팅용으로 복사</span> → claude.ai 채팅에 붙여넣어요.</li>
-          <li>Claude의 답을 통째로 복사해 <b>② 실명으로 되돌리기</b> 탭에 붙여넣어요. 실명으로 바뀐 기록과 Byte·기재요령 점검 결과가 나와요.</li>
+          <li><span class="ui">학생 자료</span>(수행평가 엑셀, 관찰 메모, 한글·PDF)를 넣고 <span class="ui">항목</span>을 골라요. 자료에는 <b>학생 이름이 들어 있어야</b> Claude가 누구 자료인지 알아요. 엑셀은 이름 칸 대신 번호·학번 칸도 돼요. 학생마다 파일이 따로면 파일 이름에 학생 이름을 넣어 주세요(예: 김가람_보고서.hwp).</li>
+          <li><span class="ui">바뀐 곳 확인</span>에서 '자료에 안 나오는 학생'이 없는지 보고, 색칠된 곳을 훑어봐요. 이름이 아닌데 바뀐 말(예: ‘하늘을 보며’의 하늘)은 체크를 풀어요.</li>
+          <li><span class="ui">Claude 채팅용으로 복사</span> → claude.ai 새 채팅에 붙여넣어요(Ctrl+V). 복사한 글 안에 요청과 자료가 다 들어 있어서 <b>파일은 Claude에 따로 올리지 않아요.</b></li>
+          <li>Claude가 답을 다 쓰면 답 아래 복사 버튼으로 복사해, <b>같은 화면 맨 아래 7번 칸</b>에 붙여넣어요. 실명으로 바뀐 기록과 Byte·기재요령 점검 결과가 나와요.</li>
           <li><span class="ui">엑셀로 받기</span>나 <span class="ui">나이스 업로드 양식(실명)에 바로 채우기</span>로 마무리해요.</li>
         </ol>
       </section>
@@ -259,8 +267,9 @@ td .issue.bad { color: var(--bad); }
       <section>
         <h2>자주 묻는 질문</h2>
         <p><b>Q. 코드(S-K7QX)만 보고 누구인지 알 수 있나요?</b><br>아니요. 코드는 학년·반·번호가 아니라 명단과 비밀 단어를 섞어 만들어서, 비밀 단어 없이는 누구인지 거꾸로 알아낼 수 없어요.</p>
-        <p><b>Q. 비밀 단어를 잊어버렸어요.</b><br>같은 창을 아직 닫지 않았다면 그대로 되돌릴 수 있어요. 창을 닫았다면 ① 탭에서 새 비밀 단어로 다시 만들어 Claude에 다시 부탁해야 해요.</p>
-        <p><b>Q. 채팅과 Claude Code 중 무엇을 쓰나요?</b><br>보통은 <span class="ui">Claude 채팅용으로 복사</span>가 가장 편해요. 자료가 아주 많거나 Claude Code를 쓰시면 <span class="ui">Claude Code용 폴더(zip)</span>를 받아 폴더째 맡기면 돼요. 결과는 <b>결과/결과.txt</b>로 받아 ② 탭에 넣어요.</p>
+        <p><b>Q. 비밀 단어를 잊어버렸어요.</b><br>같은 창을 아직 닫지 않았다면 그대로 되돌릴 수 있어요. 창을 닫았다면 새 비밀 단어로 다시 만들어 Claude에 다시 부탁해야 해요.</p>
+        <p><b>Q. Claude가 '(자료 없음)'이라고 답했어요.</b><br>보낸 글 안에서 그 학생의 코드를 찾지 못했다는 뜻이에요. 자료에 학생 이름이 없거나(번호도 이름도 없는 표, 이름 없는 활동지), 명단과 이름이 다르면 생겨요. 보내기 전 5번 칸의 <b>'자료에 안 나오는 학생'</b>을 확인하고, 학생마다 파일이 따로면 파일 이름에 학생 이름을 넣어 주세요.</p>
+        <p><b>Q. 채팅과 Claude Code 중 무엇을 쓰나요?</b><br>보통은 <span class="ui">Claude 채팅용으로 복사</span>가 가장 편해요. 자료가 아주 많거나 Claude Code를 쓰시면 <span class="ui">Claude Code용 폴더(zip)</span>를 받아 폴더째 맡기면 돼요. 결과는 <b>결과/결과.txt</b>로 받아 7번 칸의 '결과 파일 넣기'에 넣어요.</p>
         <p><b>Q. 넣은 명단과 자료가 어딘가에 저장되나요?</b><br>아니요. 이 창 안에서만 쓰고, 창을 닫으면 사라져요. 서버로 보내지도 않아요.</p>
       </section>
       <p class="muted small">© 2026 Kang SeongHo</p>
@@ -270,7 +279,7 @@ td .issue.bad { color: var(--bad); }
 <script>
 'use strict';
 pdfjsLib.GlobalWorkerOptions.workerSrc = '../lib/pdf.worker.min.js';
-tabs($('tabs'), name => { if (name === 'back') refreshBack(); });
+tabs($('tabs'), () => {});
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { const b = document.querySelector(`#tabs button[data-tab="${g.dataset.go}"]`); if (b) { b.click(); scrollTo(0, 0); } } });
 
 // ═════════ 문서 읽기 (docs.html과 같은 방식) ═════════
@@ -498,9 +507,8 @@ async function makeCodes() {
   }
 }
 let rcTimer;
-$('secret').addEventListener('input', () => { $('secret2').value = $('secret').value; clearTimeout(rcTimer); rcTimer = setTimeout(rosterChanged, 300); });
-$('secret2').addEventListener('input', () => { $('secret').value = $('secret2').value; clearTimeout(rcTimer); rcTimer = setTimeout(async () => { await rosterChanged(); refreshBack(); }, 300); });
-$('secretShow').addEventListener('click', () => { const t = $('secret').type === 'password' ? 'text' : 'password'; $('secret').type = $('secret2').type = t; $('secretShow').textContent = t === 'text' ? '숨기기' : '보기'; });
+$('secret').addEventListener('input', () => { clearTimeout(rcTimer); rcTimer = setTimeout(rosterChanged, 300); });
+$('secretShow').addEventListener('click', () => { const t = $('secret').type === 'password' ? 'text' : 'password'; $('secret').type = t; $('secretShow').textContent = t === 'text' ? '숨기기' : '보기'; });
 
 async function rosterChanged() {
   await makeCodes();
@@ -512,6 +520,7 @@ async function rosterChanged() {
   $('rTable').innerHTML = `<thead><tr><th>코드</th><th>이름</th><th>학년·반·번호</th><th>가져온 곳</th></tr></thead><tbody>${[...S.roster].sort((a, b) => (a.g || 0) - (b.g || 0) || (a.b || 0) - (b.b || 0) || (a.n || 0) - (b.n || 0)).map(s => `<tr><td class="num"><b>${s.code}</b></td><td>${esc(s.name)}</td><td>${esc(labelOf(s))}</td><td class="muted small">${esc(s.src)}</td></tr>`).join('')}</tbody>`;
   $('secretState').textContent = $('secret').value.trim() ? '비밀 단어로 코드를 만들었어요' : '비워 두면 이 창을 닫기 전까지만 되돌릴 수 있어요';
   refresh();
+  refreshBack();
 }
 function countBy(arr) { const m = new Map(); for (const x of arr) m.set(x, (m.get(x) || 0) + 1); return m; }
 function renderFiles(box, list, onRemove) {
@@ -592,31 +601,72 @@ const marked = t => esc(String(t ?? '')).replace(/([^]*)[^]*([^�
 
 // 엑셀 자료: 개인정보 칸(연락처·주소·생년월일 …)은 통째로 빼고, 이름 칸은 명단으로 코드화, 나머지 칸은 글로 바꾼다.
 const DROP_HEAD = /학생개인번호|개인번호|학번|연락처|전화|휴대|핸드폰|주소|생년월일|생일|주민|보호자|학부모|부모|이메일|e-?mail|링크|url|비밀번호|토큰|token/i;
+const NAME_HEAD = /^(성명|이름|학생명|학생이름|학생)$/;
 function convertGrid(grid, eng, notes, label) {
-  let hr = -1; for (let r = 0; r < Math.min(grid.length, 10); r++) if ((grid[r] || []).some(v => /^(성명|이름|학생명)$/.test(String(v).replace(/\s/g, '')))) { hr = r; break; }
+  // 머리글 줄: 이름 칸이 있거나, 번호·학번 칸이 있는 줄
+  let hr = -1;
+  for (let r = 0; r < Math.min(grid.length, 10) && hr < 0; r++) if ((grid[r] || []).some(v => NAME_HEAD.test(String(v).replace(/\s/g, '')))) hr = r;
+  for (let r = 0; r < Math.min(grid.length, 10) && hr < 0; r++) if ((grid[r] || []).some(v => /^(번호|출석번호|번|학번)$/.test(String(v).replace(/\s/g, '')))) hr = r;
   const head = (grid[hr >= 0 ? hr : 0] || []).map(v => String(v).replace(/\s/g, ''));
   const drop = new Set(head.map((h, i) => h && DROP_HEAD.test(h) ? i : -1).filter(i => i >= 0));
-  const nameCol = hr >= 0 ? head.findIndex(h => /^(성명|이름|학생명)$/.test(h)) : -1;
-  if (drop.size) notes.push(`${label}: 개인정보 칸(${[...drop].map(i => head[i]).join(', ')})은 빼고 보내요.`);
-  return grid.map((row, r) => row.map((v, i) => {
-    if (r > hr && i === nameCol && hr >= 0) {
-      const nm = cleanName(v); if (!nm) return '';
-      if (eng.byName.has(nm)) return eng.apply(nm); // 바꾼 횟수에도 넣는다
-      return isName(nm) ? '[명단 밖 학생]' : eng.apply(v);
+  const nameCol = hr >= 0 ? head.findIndex(h => NAME_HEAD.test(h)) : -1;
+  const col = re => hr >= 0 ? head.findIndex(h => re.test(h)) : -1;
+  const gCol = col(/^학년$/), bCol = col(/^(반|학급)$/), nCol = col(/^(번호|출석번호|번)$/), hakCol = col(/^(학번|학생번호)$/);
+  // 이름 칸이 없거나 이름이 명단에 없을 때: 학번(5자리) 또는 학년·반·번호, 반이 하나뿐이면 번호로 학생을 찾는다.
+  const classes = new Set(S.roster.map(s => `${s.g ?? ''}-${s.b ?? ''}`));
+  const findStu = row => {
+    let g = null, b = null, n = null;
+    if (hakCol >= 0) { const d = String(row[hakCol] ?? '').replace(/\D/g, ''); if (d.length === 5) { g = +d[0]; b = +d.slice(1, 3); n = +d.slice(3); } }
+    if (n == null && nCol >= 0) { n = toInt(row[nCol]); g = gCol >= 0 ? toInt(row[gCol]) : null; b = bCol >= 0 ? toInt(row[bCol]) : null; }
+    if (n == null) return null;
+    const hit = S.roster.filter(s => s.n === n && (b == null || s.b == null || s.b === b) && (g == null || s.g == null || s.g === g));
+    return hit.length === 1 && (b != null || classes.size === 1 || hit[0].b == null) ? hit[0] : null;
+  };
+  let linked = 0;
+  const needCode = hr >= 0 && (hakCol >= 0 || nCol >= 0);
+  const out = grid.map((row, r) => {
+    const cells = row.map((v, i) => {
+      if (r > hr && i === nameCol && hr >= 0) {
+        const nm = cleanName(v); if (!nm) return '';
+        if (eng.byName.has(nm)) return eng.apply(nm); // 바꾼 횟수에도 넣는다
+        return isName(nm) ? '[명단 밖 학생]' : eng.apply(v);
+      }
+      return eng.apply(v);
+    }).filter((_, i) => !drop.has(i));
+    // 이름 칸으로 학생을 알 수 없는 줄에는 맨 앞에 학생 코드 칸을 붙인다
+    if (needCode) {
+      if (r === hr) return ['학생 코드', ...cells];
+      if (r < hr) return ['', ...cells];
+      const nm = nameCol >= 0 ? cleanName(row[nameCol]) : '';
+      if (nm && eng.byName.has(nm)) return ['', ...cells];
+      const s = findStu(row);
+      if (s) linked++;
+      return [s ? s.code : '', ...cells];
     }
-    return eng.apply(v);
-  }).filter((_, i) => !drop.has(i)));
+    return cells;
+  });
+  if (drop.size) notes.push(`${label}: 개인정보 칸(${[...drop].map(i => head[i]).join(', ')})은 빼고 보내요.`);
+  if (linked) notes.push(`${label}: 이름 대신 번호·학번으로 ${linked}명을 찾아 학생 코드를 붙였어요.`);
+  if (!needCode || out.slice(hr + 1).every(r => !r[0])) return out.map(r => needCode ? r.slice(1) : r);
+  return out;
 }
 const gridText = g => g.filter(r => r.some(v => String(v).trim())).map(r => r.map(v => String(v ?? '').replace(/\n/g, ' ')).join('\t')).join('\n');
 
 function convertAll() {
   const eng = makeEngine(), notes = [], parts = [];
+  // 파일 이름에도 학생 이름이 있을 수 있다(예: 김가람_보고서.hwp). 코드로 바꿔야 실명이 안 나가고, Claude도 누구 자료인지 안다.
+  const nameOfFile = n => plain(eng.apply(baseName(n)));
   for (const d of S.datas) {
     if (d.error) continue;
     if (d.kind === 'sheet') for (const sh of d.sheets) {
-      const g = convertGrid(sh.grid, eng, notes, `${d.name} [${sh.name}]`);
-      if (g.some(r => r.some(v => String(v).trim()))) parts.push({ name: `${baseName(d.name)}${d.sheets.length > 1 ? ' - ' + sh.name : ''}`, kind: 'sheet', grid: g, text: gridText(g) });
-    } else parts.push({ name: baseName(d.name), kind: 'text', text: eng.apply(docText(d.blocks)) });
+      const g = convertGrid(sh.grid, eng, notes, `${nameOfFile(d.name)} [${sh.name}]`);
+      if (g.some(r => r.some(v => String(v).trim()))) parts.push({ name: `${nameOfFile(d.name)}${d.sheets.length > 1 ? ' - ' + plain(eng.apply(sh.name)) : ''}`, kind: 'sheet', grid: g, text: gridText(g) });
+    } else parts.push({ name: nameOfFile(d.name), kind: 'text', text: eng.apply(docText(d.blocks)) });
+  }
+  // 파일 하나에 한 학생 자료만 있고 본문에는 이름이 없으면, 파일 이름의 코드를 본문 앞에 붙여 둔다.
+  for (const p of parts) {
+    const codes = [...new Set(p.name.match(/S-[A-Z0-9]{4,6}/g) || [])];
+    if (p.kind === 'text' && codes.length === 1 && !plain(p.text).includes(codes[0])) p.text = `${codes[0]}의 자료\n` + p.text;
   }
   const memo = $('memo').value.trim(); if (memo) parts.push({ name: '메모', kind: 'text', text: eng.apply(memo) });
   const ask = eng.apply($('ask').value.trim()), subject = eng.apply($('subject').value.trim());
@@ -634,7 +684,7 @@ const KIND_INFO = {
 function refresh() {
   const ready = S.roster.length > 0 && (S.datas.some(d => !d.error) || $('memo').value.trim());
   $('reviewCard').hidden = $('sendCard').hidden = !ready;
-  if (!ready) { S.result = null; return; }
+  if (!ready) { S.result = null; markSteps(); return; }
   const res = S.result = convertAll();
   const hits = [...res.eng.hits.values()];
   const sum = k => hits.filter(h => h.kind === k && h.on).reduce((a, h) => a + h.n, 0);
@@ -643,6 +693,22 @@ function refresh() {
     ['학생 이름 → 코드', sum('code') + sum('given'), 'ok'], ['명단 밖 이름', sum('other'), sum('other') ? 'warn' : ''], ['개인정보', sum('pii'), ''],
     ['민감 정보 표시', sensLeft, sensLeft ? 'bad' : ''],
   ].map(([k, v, c]) => `<span class="chip ${c}">${k} <b>${v}</b>곳</span>`).join('') + res.notes.map(n => `<span class="chip">${esc(n)}</span>`).join('');
+  // 학생별로 자료에 코드가 나오는지: 안 나오는 학생은 Claude가 누구 자료인지 몰라 '(자료 없음)'으로 답한다.
+  const all = res.parts.map(p => plain(p.text) + '\n' + p.name).join('\n') + '\n' + plain(res.ask);
+  const found = S.roster.filter(s => all.includes(s.code)), miss = S.roster.filter(s => !all.includes(s.code));
+  const cov = $('cover'); cov.hidden = false;
+  if (!found.length) {
+    cov.className = 'cover bad';
+    cov.innerHTML = `<b>자료에서 명단 학생을 한 명도 찾지 못했어요.</b> 이대로 보내면 Claude는 누구 자료인지 몰라 모두 '(자료 없음)'으로 답해요.<ul>
+      <li>자료에 학생 이름(또는 번호·학번 칸)이 있는지 확인해 주세요. 학생마다 파일이 따로라면 <b>파일 이름에 학생 이름</b>을 넣어 주세요(예: 김가람_보고서.hwp).</li>
+      <li>명단과 자료의 반이 같은지, 이름 철자가 같은지 확인해 주세요.</li></ul>`;
+  } else if (miss.length) {
+    cov.className = 'cover warn';
+    cov.innerHTML = `<b>자료에 나오는 학생 ${found.length}명, 안 나오는 학생 ${miss.length}명</b> — 안 나오는 학생은 Claude가 '(자료 없음)'으로 답해요.<br><span class="muted">${esc(miss.slice(0, 12).map(s => s.name).join(', '))}${miss.length > 12 ? ' 외' : ''}</span>`;
+  } else {
+    cov.className = 'cover ok';
+    cov.innerHTML = `<b>명단 학생 ${found.length}명 모두 자료에서 찾았어요.</b>`;
+  }
   $('hits').innerHTML = Object.entries(KIND_INFO).map(([k, [title, hint]]) => {
     const list = hits.filter(h => h.kind === k).sort((a, b) => b.n - a.n);
     if (!list.length) return '';
@@ -654,6 +720,7 @@ function refresh() {
   if (keep && +keep < res.parts.length) sel.value = keep;
   renderPv();
   renderFinal();
+  markSteps();
 }
 function renderPv() { const p = S.result?.parts[+$('pvSel').value || 0]; $('pv').innerHTML = p ? marked(p.text.length > 30000 ? p.text.slice(0, 30000) + '\n…(앞부분만 보여요)' : p.text) : ''; }
 $('pvSel').addEventListener('change', renderPv);
@@ -715,7 +782,10 @@ function chatText() {
   const r = S.result;
   return [...requestLines('chat'), '', ...r.parts.flatMap(p => [`[자료: ${p.name}]`, plain(p.text), ''])].join('\n');
 }
-$('copyChat').addEventListener('click', () => copyText(chatText(), '복사했어요. claude.ai 채팅에 붙여넣으세요(Ctrl+V).'));
+$('copyChat').addEventListener('click', () => {
+  copyText(chatText(), '복사했어요. claude.ai 채팅에 붙여넣고(Ctrl+V), 답을 받으면 아래 7번 칸에 붙여넣으세요.');
+  S.copied = true; markSteps();
+});
 $('zipCode').addEventListener('click', async () => {
   const r = S.result, zip = new JSZip(), d = new Date(), stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
   const root = zip.folder('가명자료_' + stamp);
@@ -729,14 +799,22 @@ $('zipCode').addEventListener('click', async () => {
   toast('받았어요. 압축을 풀어 Claude Code에 "작성요청.txt대로 써줘"라고 하세요.');
 });
 
-// ═════════ ② 실명으로 되돌리기 ═════════
+// ═════════ 7·8. 실명으로 되돌리기 ═════════
+// 7번 칸 위 안내: 같은 창이면 그냥 붙여넣으면 되고, 창을 닫았다 다시 열었으면 같은 명단·비밀 단어가 필요하다.
 function refreshBack() {
   const has = S.roster.length > 0;
   $('backState').innerHTML = has
-    ? `명단 <b>${S.roster.length}명</b> · ${$('secret').value.trim() ? '비밀 단어 입력됨' : '<b style="color:var(--warn)">비밀 단어 없음</b>(① 탭에서 비워 두고 만든 코드라면 이 창에서는 그대로 되돌릴 수 있어요)'}`
-    : '<b style="color:var(--warn)">명단이 없어요.</b> ① 탭에서 같은 명단을 넣고, 같은 비밀 단어를 넣어 주세요.';
-  $('secret2').value = $('secret').value;
+    ? `이 창에서 복사한 글의 답이면 그냥 붙여넣으면 돼요. <span class="muted">다른 날 다시 연 창이라면 1번에 같은 명단, 2번에 같은 비밀 단어를 먼저 넣어 주세요.</span>`
+    : '<b style="color:var(--warn)">먼저 1번 칸에 명단을 넣어 주세요.</b> 다른 날 되돌리는 거라면 그때 쓴 명단과 비밀 단어를 그대로 넣어야 해요.';
   parseAnswer();
+  markSteps();
+}
+// 위쪽 1·2·3 단계 띠: 어디까지 했는지 보여 준다
+function markSteps() {
+  const ready = !$('sendCard').hidden, copied = S.copied, answered = $('answer').value.trim().length > 0;
+  const at = answered ? 4 : copied ? 3 : ready ? 2 : 1;
+  document.querySelectorAll('#steps [data-step]').forEach(d => { const n = +d.dataset.step; d.className = n < at ? 'done' : n === at ? 'now' : ''; });
+  $('backCard').classList.toggle('wait', copied && !answered);
 }
 // "S-K7QX: 문장" 꼴을 찾는다. 앞에 붙은 -, *, 번호, **굵게** 는 무시하고, 다음 코드가 나오기 전까지가 그 학생 글이다.
 function parseAnswer() {
@@ -750,7 +828,7 @@ function parseAnswer() {
   });
   renderBack(out);
 }
-let aTimer; $('answer').addEventListener('input', () => { clearTimeout(aTimer); aTimer = setTimeout(parseAnswer, 250); });
+let aTimer; $('answer').addEventListener('input', () => { clearTimeout(aTimer); aTimer = setTimeout(() => { parseAnswer(); markSteps(); }, 250); });
 dropZone($('aDrop'), $('aFile'), async files => {
   const f = files[0];
   try {
@@ -784,9 +862,10 @@ function renderBack(map) {
   const over = BACK.filter(r => QC.bytes(r.body) > lim).length, bad = BACK.filter(r => r.issues.some(i => i.sev === 3)).length;
   $('resChips').innerHTML = [`<span class="chip ok">되돌린 학생 <b>${BACK.filter(r => !r.none).length}</b>명</span>`, BACK.some(r => r.none) ? `<span class="chip">자료 없음 <b>${BACK.filter(r => r.none).length}</b>명</span>` : '', over ? `<span class="chip bad">Byte 넘음 <b>${over}</b>명</span>` : '', bad ? `<span class="chip bad">기재 금지 후보 <b>${bad}</b>명</span>` : ''].join('');
   const notes = [];
-  if (!S.roster.length) notes.push('명단이 없어서 실명으로 바꿀 수 없어요. ① 탭에서 명단과 비밀 단어를 넣어 주세요.');
-  else if (unknown.length) notes.push(`명단에서 찾지 못한 코드 ${unknown.length}개(${unknown.slice(0, 4).join(', ')}): 비밀 단어나 명단이 ①에서 쓴 것과 다른지 확인해 주세요.`);
+  if (!S.roster.length) notes.push('명단이 없어서 실명으로 바꿀 수 없어요. 위 1번 칸에 명단을, 2번 칸에 비밀 단어를 넣어 주세요.');
+  else if (unknown.length) notes.push(`명단에서 찾지 못한 코드 ${unknown.length}개(${unknown.slice(0, 4).join(', ')}): 위 1·2번 칸의 명단과 비밀 단어가 복사할 때와 같은지 확인해 주세요.`);
   if (missing.length && S.roster.length && BACK.length) notes.push(`답이 없는 학생 ${missing.length}명: ${missing.slice(0, 8).map(s => s.name).join(', ')}${missing.length > 8 ? ' 외' : ''}`);
+  if (BACK.some(r => r.none)) notes.push(`'(자료 없음)'으로 온 학생 ${BACK.filter(r => r.none).length}명: Claude가 보낸 자료에서 이 학생을 찾지 못했다는 뜻이에요. 위 5번 칸에서 '자료에 안 나오는 학생'을 확인해 주세요.`);
   if (inText.length) notes.push(`문장 안에 코드가 들어 있던 학생 ${inText.length}명(${inText.slice(0, 5).join(', ')})은 코드를 빼고 보여 줘요. 문장이 자연스러운지 확인해 주세요.`);
   $('resNote').hidden = !notes.length; $('resNote').innerHTML = notes.map(esc).join('<br>');
   $('resTable').innerHTML = `<thead><tr><th>학년·반·번호</th><th>이름</th><th>기록</th><th class="r">Byte</th><th></th></tr></thead><tbody>${BACK.map((r, i) => {
