@@ -151,7 +151,7 @@ body { display: grid; grid-template-columns: 84px 1fr; height: 100vh; overflow: 
   <button class="btn" id="setClose" style="align-self:flex-start">설정 닫기</button>
 </section>
 
-<div class="update-bar" id="updateBar" hidden><span style="flex:1">새 버전이 있어요.</span><button class="btn primary" id="updateNow">적용</button><button class="btn" id="updateLater">나중에</button></div>
+<div class="update-bar" id="updateBar" hidden><span style="flex:1">새 판이 나왔어요. 하던 일을 마친 뒤 새로고침하세요.</span><button class="btn primary" id="updateNow">새로고침</button><button class="btn" id="updateLater">나중에</button></div>
 
 <script>
 'use strict';
@@ -310,13 +310,17 @@ function renderSet() {
 // ── 업데이트 안내 (웹 주소로 열었을 때만) ──
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').then(reg => {
-    const offer = w => { $('updateBar').hidden = false; $('updateNow').onclick = () => w.postMessage('skipWaiting'); };
-    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
-    reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); });
+    // 새 서비스 워커는 바로 넘겨받는다(sw.js install의 skipWaiting). 화면은 저절로 새로고침하지 않는다.
+    // 작업 중(가명 처리 명단 등)인 창이 날아가지 않게, 안내를 띄우고 선생님이 누를 때만 새로고침한다.
+    if (reg.waiting) reg.waiting.postMessage('skipWaiting');
     setInterval(() => reg.update(), 30 * 60000);
   }).catch(() => {});
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return; // 처음 설치일 때는 안내하지 않음
+    $('updateBar').hidden = false;
+    $('updateNow').onclick = () => location.reload();
+  });
 }
 $('updateLater').addEventListener('click', () => { $('updateBar').hidden = true; });
 
