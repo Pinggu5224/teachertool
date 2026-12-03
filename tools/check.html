@@ -156,6 +156,15 @@ dialog h2 { margin: 0 0 4px; font-size: 17px; color: var(--form); }
   <p class="hint" id="planInfo">넣으면 수상경력의 수상명이 계획과 같은지 봅니다.</p>
 
   <details>
+  <summary>우리 학교 기준(학업성적관리위원회)</summary>
+  <h3>출결 사유 입력 기준</h3>
+  <p class="hint">질병·미인정 결석 <input type="number" id="absDays" min="0" max="200" value="7" style="width:4.2em">일 이상, 지각·조퇴·결과 합계 <input type="number" id="lateTimes" min="0" max="500" value="30" style="width:4.2em">회 이상이면 사유가 있는지 봅니다. 0이면 보지 않습니다.</p>
+  <h3>임원 재임기간 날짜</h3>
+  <textarea id="officerDates">2026.03.01., 2027.02.28., 2027.01.08.</textarea>
+  <p class="hint">재임기간에 이 날짜만 쓰는지 봅니다(1·2학년 학년말, 3학년 졸업일). 학기 단위로 뽑으면 학기 시작·끝 날짜를 쉼표로 더하세요. 비우면 보지 않습니다.</p>
+  </details>
+
+  <details>
   <summary>점검 항목 고르기</summary>
   <label class="chk"><input type="checkbox" data-opt="bytes" checked> 나이스 Byte 한도</label>
   <label class="chk"><input type="checkbox" data-opt="banned" checked> 기재 금지 후보</label>
@@ -170,11 +179,12 @@ dialog h2 { margin: 0 0 4px; font-size: 17px; color: var(--form); }
   <label class="chk"><input type="checkbox" data-opt="officer" checked> 임원 재임기간 병기</label>
   <label class="chk"><input type="checkbox" data-opt="passive" checked> 피동·추측 표현</label>
   <label class="chk"><input type="checkbox" data-opt="caution" checked> 주의 표현</label>
-  <label class="chk"><input type="checkbox" data-opt="similar" checked> 행특 학생 간 유사도</label>
+  <label class="chk"><input type="checkbox" data-opt="similar" checked> 학생 간 비슷한 글(복붙)</label>
   <label class="chk"><input type="checkbox" data-opt="ai" checked> AI 글 흔적(**, 수식 코드)</label>
   <label class="chk"><input type="checkbox" data-opt="subject" checked> 학생 이름·주어·기록 용어</label>
   <label class="chk"><input type="checkbox" data-opt="repeat" checked> 한 칸 안 같은 문장 반복</label>
-  <label class="chk"><input type="checkbox" data-opt="sameSentence" checked> 행특 같은 문장 여러 학생</label>
+  <label class="chk"><input type="checkbox" data-opt="sameSentence" checked> 같은 문장 여러 학생(복붙)</label>
+  <label class="chk"><input type="checkbox" data-opt="self" checked> 셀프 생기부 말투(느낌·다짐함)</label>
   <label class="chk"><input type="checkbox" data-opt="past"> 과거형 종결(~했음)</label>
   <label class="chk"><input type="checkbox" data-opt="middot"> 가운데점(·) 사용</label>
   </details>
@@ -283,9 +293,10 @@ const BANNED = [
   ['도서출간', /출간|저서/g, '도서출간 사실은 기재 불가', ALL],
   ['지식재산권', /특허|실용신안|상표\s*(?:출원|등록)/g, '지식재산권 출원·등록은 기재 불가', ALL],
   ['해외활동', /해외\s*(?:연수|봉사|캠프|활동)|어학\s*연수|교환\s*학생/g, '해외 활동실적은 기재 불가', ALL],
+  ['해외여행', /해외\s*여행|외국\s*여행|(?:해외|외국)(?:에|으로)\s*(?:여행|다녀)/g, '해외여행 경험(기행문 등)은 부모의 경제적 지위를 암시해 기재 불가', ALL],
   ['부모 배경', /(?:아버지|어머니|부모님?|아빠|엄마|삼촌|이모|고모|친척)(?:의|가|께서|는|이)?\s*(?:직업|직장|회사|병원|의사|변호사|교수|대표|사장|약사|판사|검사|공무원|운영하)/g, '부모·친인척의 사회·경제적 지위 암시는 기재 불가', ALL],
   ['장학', /장학생|장학금/g, '장학 관련 내용은 기재 불가', ALL],
-  ['사교육·상호명', /(?<!대)학원|과외|인강|유튜브|메가스터디|이투스/g, '사교육·상호명은 기재 불가', ALL],
+  ['사교육·상호명', /(?<!대)학원|과외|인강|메가스터디|이투스/g, '사교육·상호명은 기재 불가', ALL],
   ['특정 대학명', /[가-힣]{1,10}대학교/g, '특정 대학명은 기재 불가(문맥 확인)', ALL],
   ['자격증', /자격증|자격\s*(?:취득|획득)/g, '자격증 명칭·취득 사실은 기재 불가', ALL],
   ['온라인 강좌', /K-?MOOC|MOOC|KOCW|무크/gi, 'MOOC·KOCW 관련 사항은 교과 세특에 기재 불가', SUBJ],
@@ -294,7 +305,7 @@ const BANNED = [
 ];
 // 금지로 단정하기 어려워 '확인 필요'로만 표시하는 후보
 const CAUTION_RULES = [
-  ['상호명·기관명 후보', /네이버|구글|카카오|패들렛|캔바|미리캔버스|띵커벨|클래스카드|노션|챗\s*GPT|ChatGPT|뤼튼|(?<![가-힣])줌(?=을|를|으로|에서|\s*(?:화상|회의|수업))|Zoom|커리어넷|엔트리|스크래치|롯데월드|에버랜드/gi, '구체적인 기관명·상호명은 입력 불가. 교육관련기관이거나 일반 명사로 바꿀 수 있는지 확인', ALL],
+  ['상호명·기관명 후보', /카카오(?!톡)|캔바|미리캔버스|클래스카드|노션|뤼튼|엔트리|스크래치|롯데월드|에버랜드/gi, '구체적인 기관명·상호명은 입력 불가. 교육관련기관이거나 일반 명사로 바꿀 수 있는지 확인', ALL],
   ['강사명 후보', /[가-힣]{2,4}\s*(?:강사|작가|교수|박사)(?:님)?(?=의|가|를|와|과|에게|를\s*초청|\s*초청)/g, '학생이 참여한 강의의 강사명은 입력 불가', ALL],
   ['청소년단체', /청소년\s*단체|스카우트|아람단|누리단|한별단|RCY|우주소년단/g, '청소년단체는 동아리에 단체명만 입력하고 특기사항은 입력하지 않음', ALL],
 ];
@@ -323,6 +334,47 @@ const RECORD_WORD = /수행\s*평가|생활\s*기록부|생기부|세부\s*능�
 const PAST_END = /(?:했|하였|었|았|였)음(?=\s*[.]|\s*$)/gm;
 const OFFICER = /(?:(?:1|2)\s*학기\s*)?(?:전교|학년|학급)?\s*(?:학생\s*자치회\s*)?(?:부회장|회장|부반장|반장)/g;
 const TERM = /^\s*\(\s*\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?\s*[-~∼～–]\s*\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?\s*\)/;
+
+// ── 2026 하반기 기재요령 전달연수·점검표 반영 (2026-12-03) ──
+// 기관명·상호명과 바꿀 말 [정규식, 바꿀 말]. 긴 말을 먼저 둔다(겹치면 앞의 것만 표시).
+const BRAND_SWAP = [
+  [/네이버\s*밴드|구글\s*클래스룸|구글\s*클래스/gi, '교육 플랫폼, 온라인 클래스'],
+  [/워크넷|커리어넷/g, '진로정보 사이트'],
+  [/유튜버/g, '동영상 크리에이터, 개인 미디어 제작자'],
+  [/유튜브|YouTube|티빙|넷플릭스|넷플|왓챠/gi, '동영상 공유 플랫폼(서비스)'],
+  [/네이버|구글|Google|다음(?=\s*(?:포털|검색|사이트|카페|블로그))/gi, '포털 사이트'],
+  [/카카오톡|카톡/g, '메신저'],
+  [/인스타그램|인스타|페이스북|Instagram|Facebook/gi, 'SNS, 소셜 네트워킹 서비스'],
+  [/패들렛|Padlet|띵커벨/gi, '온라인 협업 플랫폼'],
+  [/틱톡|TikTok/gi, '엔터테인먼트 플랫폼'],
+  [/(?<![가-힣])줌(?=을|를|으로|에서|\s*(?:화상|회의|수업))|Zoom/gi, '화상회의'],
+  [/MBTI/g, '성격유형 검사'],
+  [/아이패드|iPad|갤럭시\s*탭/gi, '태블릿 PC'],
+  [/(?<![A-Za-z])VR(?![A-Za-z])/g, '가상현실'],
+  [/(?<![A-Za-z])AR(?![A-Za-z])/g, '증강현실'],
+  [/챗\s*지피티|챗\s*GPT|ChatGPT|(?<![A-Za-z])GPT(?![A-Za-z])/gi, '인공지능 챗봇, 인공지능 대화 프로그램'],
+  [/홀랜드|Holland/gi, '직업선호도 검사'],
+  [/유엔|(?<![A-Za-z])UN(?![A-Za-z])|유럽\s*연합|(?<![A-Za-z])EU(?![A-Za-z])|OECD|유네스코|UNESCO|유니세프|UNICEF/gi, '국제기구'],
+];
+// 위 표에서 다루는 영문은 '영문 입력' 점검에서 다시 짚지 않는다.
+const BRAND_EN = new Set(['YOUTUBE', 'GOOGLE', 'INSTAGRAM', 'FACEBOOK', 'PADLET', 'TIKTOK', 'ZOOM', 'MBTI', 'IPAD', 'VR', 'AR', 'CHATGPT', 'GPT', 'HOLLAND', 'UN', 'EU', 'OECD', 'UNESCO', 'UNICEF']);
+// 학생이 쓴 듯한 내면 서술('셀프 생기부' 말투) → 관찰한 행동으로
+const SELF_TONE = /느낌(?![표])|느꼈|느끼게\s*됨|다짐(?:함|했|하며|하는|을)|깨달(?:음|았|으며|게\s*됨)|이해(?:함|하게\s*됨)(?=\s*[.,]|\s*$)/gm;
+const SELF_TONE_MSG = "학생 내면을 단정하는 말(셀프 생기부 말투): '작성함, 표현함, 발표함, 의견을 밝힘, 태도를 보임, 지속적으로 관찰됨'처럼 관찰한 행동으로";
+// 한글·영문 외 문자(한자·일본어 등)
+const FOREIGN_CHAR = /[぀-ヿ㐀-䶿一-鿿豈-﫿]+/g;
+// 보호가 필요한 질병명·건강 정보
+const HEALTH = /우울|공황|불안\s*장애|정신(?:과|건강의학|질환)|ADHD|주의력\s*결핍|자해|틱\s*장애|섭식\s*장애|거식|폭식|임신|성병|HIV/gi;
+// 그 밖에 새로 보는 것 [구분, 정규식, 단계, 안내, 적용 칸]
+const EXTRA_RULES = [
+  ['기부', /기부|모금|후원금/g, 2, '물품·현금의 단순 기부는 어떤 항목에도 기재 불가', ALL],
+  ['특별교육·심리치료', /심리\s*치료|특별\s*교육\s*(?:을\s*)?(?:이수|받)/g, 2, '학교폭력 가해학생의 특별교육 이수·심리치료 사실은 입력 불가. 다른 교육이면 문맥 확인', ALL],
+  ['영재·발명 기관명', /[가-힣A-Za-z0-9]{2,}(?:과학)?영재(?:교육원|학급)|[가-힣]{2,}(?:교육지원청|교육청|대학교?)\s*(?:부설\s*)?(?:과학\s*)?영재(?:교육원|학급)|[가-힣]{2,}발명\s*교육\s*센터/g, 2, "영재교육기관·발명교육센터는 구체적인 명칭 없이 '영재교육원에서', '발명교육센터에서'로 입력", ALL],
+  ['학생 글 인용', /[“"][^”"\n]{25,}[”"]/g, 1, '학생이 쓴 글을 그대로 인용하지 않도록 유의. 교사가 관찰한 내용으로 바꿔 씀', ALL],
+  ['교과 특성 없음', /(?:수업에\s*)?(?:집중|참여|발표)(?:을|를)?\s*잘(?:함|하는|하며|하고)|(?:성실히|열심히|적극적으로)\s*참여함(?=\s*[.]|\s*$)/gm, 1, "'집중을 잘함, 참여를 잘함'처럼 교과 특성이 드러나지 않는 문장은 지양: 이 과목에서 한 활동과 결과로", SUBJ],
+  ['봉사 활동내용', /보람|느낌|느꼈|깨달|배움|배웠|성장|뿌듯|열심히|성실히|적극적/g, 2, '봉사 활동내용에는 객관적인 내용이나 제목만 간략히(감상·성장 같은 평가는 입력하지 않음)', new Set(['봉사'])],
+];
+const STRIP_DOT = s => String(s || '').replace(/\s/g, '').replace(/\.$/, '');
 
 // ── 엑셀 읽기 ──────────────────────────────────────────────────────
 let workbook = null, fileName = '', current = null;
@@ -518,7 +570,7 @@ async function parsePdf(buffer) {
     const nums = att.filter(c => /^(\d+|\.)$/.test(c.n) && attNote && c.y0 > attNote.y0).sort((a, b) => a.page - b.page || a.y0 - b.y0 || a.x0 - b.x0);
     if (nums.length >= 14) {
       const v = nums.slice(1, 14).map(c => c.n === '.' ? null : +c.n);
-      r.수업일수 = v[0]; r.결석기타 = v[3];
+      r.수업일수 = v[0]; r.결석질병 = v[1]; r.결석미인정 = v[2]; r.결석기타 = v[3];
       ['결석', '지각', '조퇴', '결과'].forEach((k, i) => { const part = v.slice(1 + 3 * i, 4 + 3 * i); r[k] = part.includes(null) ? null : part.reduce((a, b) => a + b, 0); });
     }
     if (attNote) r.출결특기 = att.filter(c => c !== attNote && inCol(c, attNote) && c.y0 >= attNote.y1 - 1).map(c => c.text).join(' ');
@@ -608,7 +660,7 @@ function awardLines(list) {
 
 function pdfStudents(raws) {
   return raws.map((r, i) => {
-    const s = { 번호: r.번호 ?? i + 1, 이름: r.이름, row: i + 1, 결석기타: r.결석기타, 희망분야: r.희망분야, awards: r.수상, 수상: awardLines(r.수상),
+    const s = { 번호: r.번호 ?? i + 1, 이름: r.이름, row: i + 1, 결석기타: r.결석기타, 결석질병: r.결석질병, 결석미인정: r.결석미인정, 희망분야: r.희망분야, awards: r.수상, 수상: awardLines(r.수상),
       present: new Set(['수업일수', '결석', '지각', '조퇴', '결과', '출결특기', '수상', '자율', '동아리', '진로', '희망분야', '봉사', '자유학기', '교과', '행동']) };
     for (const f of NUM_FIELDS) s[f] = r[f];
     Object.assign(s, { 출결특기: r.출결특기, 자율: r.자율, 동아리: r.동아리, 진로: r.진로, 행동: r.행동, 창체: '',
@@ -783,6 +835,9 @@ function check(data, opt) {
     issues.push({ s, no: s ? s.번호 : '', name: s ? s.이름 : '', field, label, sev, msg, start, end, ctx: ctx.replace(/\n/g, ' ') });
   };
   const englishOk = new Set(opt.englishOk.map(w => w.toUpperCase()));
+  // 시상계획의 수상명(4글자 이상)이 다른 칸에 나오면 교내상 관련 내용으로 본다. 띄어쓰기는 달라도 찾는다.
+  const planWords = [...new Set((opt.plan || []).map(p => awardBase(p.name)))].filter(b => b.length >= 4)
+    .map(b => [b, new RegExp([...b].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*'), 'g')]);
   const daysList = data.students.map(s => s.수업일수).filter(v => typeof v === 'number');
   const counts = {}; daysList.forEach(v => counts[v] = (counts[v] || 0) + 1);
   const modeDays = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
@@ -814,13 +869,23 @@ function check(data, opt) {
       // 기재요령 59~60쪽: 기타결석은 1일이라도 사유 입력, 출석인정 결석은 사유 입력하지 않음, 개근은 학년 단위
       if (s.결석기타 > 0 && !remarks.trim()) add(s, '출결특기', 3, `기타결석 ${s.결석기타}일: 1일이라도 사유를 특기사항에 입력해야 함`);
       for (const m of remarks.matchAll(/출석\s*인정/g)) add(s, '출결특기', 2, '출석인정 결석은 사유를 입력하지 않음', m.index, m.index + m[0].length);
-      const perfect = remarks.match(/개근/);
+      for (const m of remarks.matchAll(/정근|\d\s*년\s*개근/g)) add(s, '출결특기', 3, "'정근', '3년 개근' 등은 기재하지 않음", m.index, m.index + m[0].length);
+      const perfect = remarks.match(/(?<!정|년\s*)개근/);
+      const counts = ['결석', '지각', '조퇴', '결과'].map(k => s[k]);
       if (perfect) {
-        const absent = ['결석', '지각', '조퇴', '결과'].map(k => s[k]).filter(v => typeof v === 'number');
+        const absent = counts.filter(v => typeof v === 'number');
         if (absent.some(v => v > 0)) add(s, '출결특기', 3, "'개근'인데 결석·지각·조퇴·결과 기록이 있음", perfect.index, perfect.index + 2);
         else if (opt.mode === 'first') add(s, '출결특기', 2, "'개근'은 학년 동안 기록이 없을 때 학년말 마감 시 입력됨. 1학기 자료인지 확인", perfect.index, perfect.index + 2);
-      }
-    }
+      } else if (opt.mode === 'year_end' && counts.every(v => v === 0))
+        add(s, '출결특기', 2, "결석·지각·조퇴·결과가 한 번도 없음: 특기사항에 '개근'이 들어갔는지 확인(나이스 자동 입력)");
+      // 학교에서 정한 사유 입력 기준(학업성적관리위원회): 질병·미인정 결석 n일 이상, 지각·조퇴·결과 합계 n회 이상
+      if (!remarks.trim()) {
+        const sick = typeof s.결석질병 === 'number' && typeof s.결석미인정 === 'number' ? s.결석질병 + s.결석미인정
+          : typeof s.결석 === 'number' ? s.결석 - (s.결석기타 || 0) : null;
+        const late = counts.slice(1).every(v => typeof v === 'number') ? counts[1] + counts[2] + counts[3] : null;
+        if (opt.absDays && sick !== null && sick >= opt.absDays) add(s, '출결특기', 2, `질병·미인정 결석 ${sick}일: 학교 기준(${opt.absDays}일 이상)으로 사유를 간결하게 입력하는지 확인`);
+        if (opt.lateTimes && late !== null && late >= opt.lateTimes) add(s, '출결특기', 2, `지각·조퇴·결과 합계 ${late}회: 학교 기준(${opt.lateTimes}회 이상)으로 사유를 간결하게 입력하는지 확인`);
+      }    }
 
     if (opt.awards && s.awards) checkAwards(s, opt.plan, add);
 
@@ -854,7 +919,20 @@ function check(data, opt) {
       if (opt.banned) {
         for (const [kind, re, msg, scope] of BANNED) if (scope.has(f)) each(re, 3, `[기재 금지 후보: ${kind}] ${msg}`);
         for (const [kind, re, msg, scope] of CAUTION_RULES) if (scope.has(f)) each(re, 2, `[${kind}] ${msg}`);
+        const taken = [];
+        for (const [re, to] of BRAND_SWAP) for (const m of text.matchAll(re)) {
+          const a = m.index, b = a + m[0].length;
+          if (taken.some(([x, y]) => a < y && x < b)) continue;
+          taken.push([a, b]);
+          add(s, f, 3, `[기관명·상호명] '${m[0]}'은(는) 사용 불가: '${to}'(으)로 바꿈`, a, b);
+        }
+        for (const [kind, re, sev, msg, scope] of EXTRA_RULES) if (scope.has(f)) each(re, sev, `[${kind}] ${msg}`);
+        each(HEALTH, 2, '[건강 정보] 개인정보 보호가 필요한 질병명·건강 정보는 기재하지 않음');
+        if (f !== '봉사' && f !== '출결특기') for (const [w, re] of planWords)
+          each(re, 2, `[교내상 관련] 시상계획의 '${w}'와 같은 말: 시상이 있는 교내대회·행사의 준비과정과 참가 사실은 수상경력 외 어떤 항목에도 입력 불가(행사로 바꿔 써도 불가)`);
       }
+      if (opt.self && !NO_ENDING.has(f)) each(SELF_TONE, 1, SELF_TONE_MSG);
+      if (opt.english) each(FOREIGN_CHAR, 3, '한자·일본어 등은 입력 불가: 생기부 문자는 한글(부득이하면 영문)만');
       if (opt.spelling) for (const [re, msg] of SPELLING) each(re, 2, '맞춤법: ' + msg);
       if (opt.spacing) for (const [re, msg] of SPACING) each(re, 2, msg + ' 확인');
       if (opt.symbols) {
@@ -864,15 +942,32 @@ function check(data, opt) {
       if (opt.middot) each(/[·ㆍ‧∙•]/g, 1, "가운데점: 쉼표나 '와/과', '및'으로 바꿀 수 있는지 검토");
       if (opt.english) for (const m of text.matchAll(/[A-Za-z]+/g)) {
         // 한 글자(음이름 C·G, 변수 x 등)는 교과 내용에서 흔해 보지 않는다.
-        if (m[0].length === 1 || englishOk.has(m[0].toUpperCase())) continue;
+        if (m[0].length === 1 || englishOk.has(m[0].toUpperCase()) || (opt.banned && BRAND_EN.has(m[0].toUpperCase()))) continue;
         if (/^(cm|mm|m|km|g|kg|mg|ml|mL|L)$/.test(m[0]) && /\d\s*$/.test(text.slice(0, m.index))) continue;
         add(s, f, 2, `영문 '${m[0]}' 확인: 한글 표기나 허용 예외인지 검토`, m.index, m.index + m[0].length);
       }
       if (opt.passive && f !== '봉사') for (const [re, msg] of PASSIVE) each(re, 1, msg);
       if (opt.caution) for (const w of opt.cautionWords) each(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), 2, `'${w}': 관찰 근거와 문맥 확인`);
       if (opt.officer && (f === '자율' || f === '창체')) for (const m of text.matchAll(OFFICER)) {
-        if (!TERM.test(text.slice(m.index + m[0].length))) add(s, f, 2, "임원은 '전교·학년·학급'과 재임기간 (YYYY.MM.DD.-YYYY.MM.DD.) 병기 확인", m.index, m.index + m[0].length);
-        else if (!/전교|학년|학급/.test(m[0])) add(s, f, 2, "임원의 전교·학년·학급 범위 확인", m.index, m.index + m[0].length);
+        const after = text.slice(m.index + m[0].length), term = after.match(TERM);
+        if (!term) add(s, f, 2, "임원은 '전교·학년·학급'과 재임기간 (YYYY.MM.DD.-YYYY.MM.DD.) 병기 확인", m.index, m.index + m[0].length);
+        else {
+          if (!/전교|학년|학급/.test(m[0])) add(s, f, 2, "임원의 전교·학년·학급 범위 확인", m.index, m.index + m[0].length);
+          // 학교에서 정한 재임기간 날짜와 다른 날짜(애매한 날짜 금지)
+          if (opt.officerDates.length) {
+            const dates = [...term[0].matchAll(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/g)].map(d => `${d[1]}.${d[2].padStart(2, '0')}.${d[3].padStart(2, '0')}.`);
+            const odd = dates.filter(d => !opt.officerDates.includes(d));
+            const a = m.index + m[0].length, b = a + term[0].length;
+            if (odd.length) add(s, f, 2, `재임기간 날짜 ${odd.join(', ')}이(가) 학교에서 정한 날짜(${opt.officerDates.join(', ')})와 다름: 학기 단위 선출이면 설정에 학기 날짜를 더함`, a, b);
+          }
+        }
+      }
+      // 임원 활동은 자율·자치활동에 쓰고 행특에는 쓰지 않음(중복 금지, 학교 기준)
+      if (opt.officer && f === '행동') each(OFFICER, 2, '임원 활동은 자율·자치활동에 기재하고 행특에는 쓰지 않음(중복 기재 금지)');
+      // 자율동아리: 동아리명만, 소개는 30자 이내
+      if (f === '동아리') for (const m of text.matchAll(/\(([^()\n]{1,40}?)\s*[:：]\s*자율\s*동아리\s*\)\s*([^\n(.]*)/g)) {
+        const intro = m[2].trim();
+        if (intro.length > 30) add(s, f, 2, `자율동아리 소개가 ${intro.length}자: 동아리명과 30자 이내 소개만 입력`, m.index, m.index + m[0].length);
       }
       if (opt.ending && !NO_ENDING.has(f)) for (const [a, b] of sentenceRanges(text)) {
         const sent = text.slice(a, b);
@@ -903,37 +998,54 @@ function check(data, opt) {
     }
   }
 
-  // 행특에서 같은 문장을 여러 학생이 그대로 씀 (문장 모음에서 골라 쓴 경우) (2026-11-16 추가)
-  if (opt.sameSentence) {
+  // 학생 간 복붙: 감사 때 '중복기재 절대 금지'를 강조한다(2026 하반기 연수). 행특에서 창체·자유학기·교과로 넓힘(2026-12-03).
+  // 교과·자유학기는 과목(영역)별 단락끼리 비교한다.
+  const COPY_FIELDS = ['자율', '동아리', '진로', '창체', '자유학기', '교과', '행동'];
+  const units = f => data.students.flatMap(s => {
+    const t = s[f] || '';
+    if (!t.trim()) return [];
+    const segs = (f === '교과' || f === '자유학기') ? segments(t) : [{ name: '', a: 0, b: t.length }];
+    // 과목 머리('국어:')는 빼고 비교한다. 그래야 첫 문장도 다른 학생의 가운데 문장과 같다고 본다.
+    return segs.map(g => {
+      const head = g.name ? t.slice(g.a, g.b).match(/^[^:：]*[:：]\s*/) : null;
+      return { s, f, name: g.name, a: g.a + (head ? head[0].length : 0), b: g.b, t };
+    });
+  });
+  const what = f => FIELD_LABEL[f] || f;
+  if (opt.sameSentence) for (const f of COPY_FIELDS) {
     const where = new Map();
-    for (const s of data.students) {
-      const t = s.행동 || '', mine = new Set();
-      for (const [a, b] of sentenceRanges(t)) {
-        const key = norm(t.slice(a, b)).replace(/[.]$/, '');
-        if (key.length < 15 || mine.has(key)) continue;
+    for (const u of units(f)) {
+      const mine = new Set();
+      for (const [a, b] of sentenceRanges(u.t.slice(u.a, u.b))) {
+        const key = u.name + '|' + norm(u.t.slice(u.a + a, u.a + b)).replace(/[.]$/, '');
+        if (key.length - u.name.length < 16 || mine.has(key)) continue;
         mine.add(key);
         if (!where.has(key)) where.set(key, []);
-        where.get(key).push([s, a, b]);
+        where.get(key).push([u.s, u.a + a, u.a + b]);
       }
     }
     for (const list of where.values()) {
       if (list.length < 2) continue;
       for (const [s, a, b] of list) {
         const others = list.filter(x => x[0] !== s).map(x => x[0].번호 + '번');
-        add(s, '행동', 1, `같은 문장을 ${list.length}명이 씀(${others.slice(0, 5).join(', ')}${others.length > 5 ? ' 등' : ''}): 학생별 장면으로 바꿀지 검토`, a, b);
+        add(s, f, 2, `[복붙] 같은 문장을 ${list.length}명이 씀(${others.slice(0, 5).join(', ')}${others.length > 5 ? ' 등' : ''}): 학생별 장면으로 바꿈`, a, b);
       }
     }
   }
 
-  // 행특 학생 간 유사도 (글자 2개씩 묶어 비교)
+  // 학생 간 유사도 (글자 2개씩 묶어 비교)
   if (opt.similar) {
     const bigrams = t => { const n = norm(t), m = new Map(); for (let i = 0; i < n.length - 1; i++) { const k = n.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return m; };
     const dice = (x, y) => { let inter = 0, tx = 0, ty = 0; x.forEach(v => tx += v); y.forEach(v => ty += v); x.forEach((v, k) => inter += Math.min(v, y.get(k) || 0)); return tx + ty ? 2 * inter / (tx + ty) : 0; };
-    const list = data.students.filter(s => norm(s.행동).length >= 20).map(s => [s, bigrams(s.행동)]);
-    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-      const r = dice(list[i][1], list[j][1]);
-      if (r >= 0.8) for (const [a, b] of [[list[i][0], list[j][0]], [list[j][0], list[i][0]]])
-        add(a, '행동', 1, `${b.번호}번과 행동특성이 ${Math.round(r * 100)}% 비슷함: 학생별 특징 검토`, 0, a.행동.length);
+    for (const f of COPY_FIELDS) {
+      const list = units(f).filter(u => norm(u.t.slice(u.a, u.b)).length >= 40).map(u => [u, bigrams(u.t.slice(u.a, u.b))]);
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const [x, y] = [list[i][0], list[j][0]];
+        if (x.s === y.s || x.name !== y.name) continue;
+        const r = dice(list[i][1], list[j][1]);
+        if (r >= 0.8) for (const [p, q] of [[x, y], [y, x]])
+          add(p.s, f, 2, `[복붙] ${q.s.번호}번과 ${x.name || what(f)} 내용이 ${Math.round(r * 100)}% 비슷함: 학생별 특성이 드러나게`, p.a, p.b);
+      }
     }
   }
   issues.sort((x, y) => y.sev - x.sev || (x.no || 999) - (y.no || 999));
@@ -948,7 +1060,10 @@ const badge = sev => `<span class="badge s${sev}">${SEV[sev]}</span>`;
 function options() {
   const o = { mode: $('mode').value, days: +$('days').value || 0,
     englishOk: $('englishOk').value.split(',').map(w => w.trim()).filter(Boolean),
-    cautionWords: $('cautionWords').value.split(',').map(w => w.trim()).filter(Boolean), plan };
+    cautionWords: $('cautionWords').value.split(',').map(w => w.trim()).filter(Boolean), plan,
+    absDays: +$('absDays').value || 0, lateTimes: +$('lateTimes').value || 0,
+    officerDates: $('officerDates').value.split(/[,\s]+/).map(d => d.match(/(\d{4})\.(\d{1,2})\.(\d{1,2})/)).filter(Boolean)
+      .map(d => `${d[1]}.${d[2].padStart(2, '0')}.${d[3].padStart(2, '0')}.`) };
   document.querySelectorAll('[data-opt]').forEach(el => o[el.dataset.opt] = el.checked);
   return o;
 }
