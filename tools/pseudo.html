@@ -143,9 +143,13 @@ td .issue.bad { color: var(--bad); }
     </div>
 
     <div class="card">
-      <h2><span class="n">2</span>비밀 단어 <span class="sub">— 코드를 만들고 되돌릴 때 쓰는 열쇠예요</span></h2>
-      <div class="secret"><input type="password" id="secret" autocomplete="off" placeholder="예: 우리반2학기세특"><button class="btn" id="secretShow">보기</button><span class="help" id="secretState"></span></div>
-      <p class="help">같은 명단에 <b>같은 비밀 단어</b>를 넣으면 늘 같은 코드가 나와요. 그래서 내일 다시 열어도 되돌릴 수 있어요. 비워 두면 <b>이 창을 닫기 전까지만</b> 되돌릴 수 있어요. 비밀 단어는 이 PC에 저장하지 않으니 따로 기억해 두세요.</p>
+      <details id="secretBox">
+        <summary style="font-size:1rem"><span class="n" style="display:inline-grid">2</span> 비밀 단어 (선택) <span class="sub" style="font-weight:400">— 오늘 이 창에서 끝내면 비워 두세요. 답을 다른 날 되돌릴 때만 필요해요</span></summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <div class="secret"><input type="password" id="secret" autocomplete="off" placeholder="예: 우리반2학기세특"><button class="btn" id="secretShow">보기</button><span class="help" id="secretState"></span></div>
+          <p class="help">같은 명단에 <b>같은 비밀 단어</b>를 넣으면 늘 같은 코드가 나와요. 그래서 내일 다시 열어도 되돌릴 수 있어요. 비워 두면 <b>이 창을 닫기 전까지만</b> 되돌릴 수 있어요. 비밀 단어는 이 PC에 저장하지 않으니 따로 기억해 두세요.</p>
+        </div>
+      </details>
     </div>
 
     <div class="card">
@@ -174,7 +178,8 @@ td .issue.bad { color: var(--bad); }
       </div>
       <div class="sc-wrap"><canvas id="scCv" width="10" height="10"></canvas></div>
       <label class="ack" style="font-weight:700;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="scAck"> 모든 쪽을 넘겨 보며 이름(학번·친구 이름 포함)이 보이는 곳이 없는지 확인했어요</label>
-      <div class="sendbar"><button class="btn primary" id="scZip" disabled>가린 그림 받기 (zip)</button><span class="help" id="scZipNote"></span></div>
+      <div class="sendbar"><button class="btn primary" id="scZip" disabled>가린 그림 받기 (zip)</button><button class="btn" id="scPdf" disabled>가린 파일만 PDF로 받기</button><span class="help" id="scZipNote"></span></div>
+      <p class="help">'가린 파일만 PDF로 받기'는 Claude에 보낼 때가 아니라도, 이름을 가린 사본이 필요할 때 써요(쪽 순서 그대로, 스캔 파일마다 PDF 하나).</p>
     </div>
 
     <div class="card">
@@ -298,7 +303,7 @@ td .issue.bad { color: var(--bad); }
         <p><b>Q. 코드(S-K7QX)만 보고 누구인지 알 수 있나요?</b><br>아니요. 코드는 학년·반·번호가 아니라 명단과 비밀 단어를 섞어 만들어서, 비밀 단어 없이는 누구인지 거꾸로 알아낼 수 없어요.</p>
         <p><b>Q. 비밀 단어를 잊어버렸어요.</b><br>같은 창을 아직 닫지 않았다면 그대로 되돌릴 수 있어요. 창을 닫았다면 새 비밀 단어로 다시 만들어 Claude에 다시 부탁해야 해요.</p>
         <p><b>Q. Claude가 '(자료 없음)'이라고 답했어요.</b><br>보낸 글 안에서 그 학생의 코드를 찾지 못했다는 뜻이에요. 자료에 학생 이름이 없거나(번호도 이름도 없는 표, 이름 없는 활동지), 명단과 이름이 다르면 생겨요. 보내기 전 5번 칸의 <b>'자료에 안 나오는 학생'</b>을 확인하고, 학생마다 파일이 따로면 파일 이름에 학생 이름을 넣어 주세요.</p>
-        <p><b>Q. 스캔본(사진 같은 PDF)은 어떻게 하나요?</b><br>글자로 읽을 수 없어서 그림으로 보내요. 3번에 넣으면 <b>3+ 스캔본 이름 가리기</b> 칸이 생겨요. ① 그림의 이름 칸을 마우스로 끌어 네모를 그리면 모든 쪽의 같은 자리가 검게 가려져요(한 쪽에만 다른 곳에 이름이 있으면 '이 쪽만'으로 그려요). ② 쪽마다 누구 것인지 확인해요. 명단 순서대로 묶여 있으면 '학생 한 명에 몇 쪽?'만 맞추면 돼요. 학생마다 파일이 따로면 파일 이름에 학생 이름을 넣어 주세요. ③ 모든 쪽을 넘겨 본 뒤 확인에 체크하고 <span class="ui">가린 그림 받기</span>. ④ 6번 글을 붙여넣고, 받은 그림들도 같은 채팅에 올려요. 손글씨도 Claude가 읽지만, 이름이 본문에 적혀 있으면 자동으로 못 찾으니 꼭 넘겨 보세요.</p>
+        <p><b>Q. 스캔본(사진 같은 PDF)은 어떻게 하나요?</b><br>글자로 읽을 수 없어서 그림으로 보내요. 3번에 넣으면 <b>3+ 스캔본 이름 가리기</b> 칸이 생겨요. ① 그림의 이름 칸을 마우스로 끌어 네모를 그리면 모든 쪽의 같은 자리가 검게 가려져요(한 쪽에만 다른 곳에 이름이 있으면 '이 쪽만'으로 그려요). ② 쪽마다 누구 것인지 확인해요. 명단 순서대로 묶여 있으면 '학생 한 명에 몇 쪽?'만 맞추면 돼요. 학생마다 파일이 따로면 파일 이름에 학생 이름을 넣어 주세요. ③ 모든 쪽을 넘겨 본 뒤 확인에 체크하고 <span class="ui">가린 그림 받기</span>. ④ 6번 글을 붙여넣고, 받은 그림들도 같은 채팅에 올려요. 손글씨도 Claude가 읽지만, 이름이 본문에 적혀 있으면 자동으로 못 찾으니 꼭 넘겨 보세요.<br>학생 몇 명만 부탁할 때는 명단 없이 스캔본만 넣어도 돼요. 그림이 '스캔_1, 스캔_2…'로 받아지고, 답은 쪽 순서를 보며 직접 옮기면 돼요. 이름을 가린 사본만 필요하면 <span class="ui">가린 파일만 PDF로 받기</span>를 누르세요.</p>
         <p><b>Q. 채팅과 Claude Code 중 무엇을 쓰나요?</b><br>보통은 <span class="ui">Claude 채팅용으로 복사</span>가 가장 편해요. 자료가 아주 많거나 Claude Code를 쓰시면 <span class="ui">Claude Code용 폴더(zip)</span>를 받아 폴더째 맡기면 돼요. 결과는 <b>결과/결과.txt</b>로 받아 7번 칸의 '결과 파일 넣기'에 넣어요.</p>
         <p><b>Q. 넣은 명단과 자료가 어딘가에 저장되나요?</b><br>아니요. 이 창 안에서만 쓰고, 창을 닫으면 사라져요. 서버로 보내지도 않아요.</p>
       </section>
@@ -643,8 +648,10 @@ async function scanShow() {
   $('scPgNo').textContent = `${SC.page + 1} / ${it.pages}`;
   $('scPer').value = it.per || 1;
   const opts = rosterSorted().map(s => `<option value="${s.code}">${esc(labelOf(s))} ${esc(s.name)}</option>`).join('');
-  $('scWho').innerHTML = `<option value="">(보내지 않음)</option>` + opts;
+  const noRoster = !S.roster.length;
+  $('scWho').innerHTML = noRoster ? '<option value="">(명단 없음: 쪽 순서대로)</option>' : `<option value="">(보내지 않음)</option>` + opts;
   $('scWho').value = it.assign[SC.page] || '';
+  $('scWho').disabled = $('scPer').disabled = $('scAuto').disabled = noRoster;
   const want = SC.idx + ':' + SC.page;
   SC.want = want;
   const base = await pageCanvas(it, SC.page, 1000);
@@ -664,14 +671,21 @@ function scanInfo() {
   const list = scans(), plan = scanPlan();
   const nBox = list.reduce((a, it) => a + it.boxes.length, 0);
   const who = new Set(plan.map(x => x.code));
-  $('scInfo').innerHTML = nBox ? `네모 ${nBox}개 · 그림 ${plan.length}장 · 학생 ${who.size}명` : '<b style="color:var(--warn)">이름 칸을 마우스로 끌어 네모를 그려 주세요.</b>';
+  const noRoster = !S.roster.length;
+  $('scInfo').innerHTML = !nBox ? '<b style="color:var(--warn)">이름 칸을 마우스로 끌어 네모를 그려 주세요.</b>'
+    : noRoster ? `네모 ${nBox}개 · 그림 ${plan.length}장 <span class="muted">(명단이 없어 쪽 순서대로 받아요)</span>`
+    : `네모 ${nBox}개 · 그림 ${plan.length}장 · 학생 ${who.size}명`;
   const ok = plan.length > 0 && nBox > 0 && $('scAck').checked;
   $('scZip').disabled = !ok;
-  $('scZipNote').textContent = !nBox ? '' : !$('scAck').checked ? '위 확인에 체크하면 받을 수 있어요.' : '';
+  $('scPdf').disabled = !(nBox > 0 && $('scAck').checked);
+  $('scZipNote').textContent = !nBox ? '' : !$('scAck').checked ? '위 확인에 체크하면 받을 수 있어요.'
+    : noRoster ? '명단 없이 받으면 그림 이름이 스캔_1, 스캔_2…예요. Claude 답을 실명으로 되돌리는 기능은 쓸 수 없으니, 반 전체라면 1번에 명단을 넣어 주세요.' : '';
 }
 // 내보낼 그림 목록: 학생 코드별로 1, 2, 3… 번호를 붙인다(6번 글에도 같은 이름이 들어간다).
 function scanPlan() {
   const out = [], cnt = new Map();
+  // 명단이 없으면 이름 가리기만: 모든 쪽을 쪽 순서대로 '스캔_1.jpg…'로 (실명 되돌리기는 안 됨)
+  if (!S.roster.length) { let k = 0; scans().forEach(it => { for (let p = 0; p < it.pages; p++) out.push({ it, p, code: '', file: `스캔_${++k}.jpg` }); }); return out; }
   scans().forEach(it => it.assign.forEach((code, p) => {
     if (!code || !S.codes.has(code)) return;
     const k = (cnt.get(code) || 0) + 1; cnt.set(code, k);
@@ -702,6 +716,31 @@ $('scAck').addEventListener('change', () => { scanInfo(); refresh(); });
     scanPaint(); scanInfo(); refresh();
   });
 }
+// 이름을 가린 사본을 원본처럼 PDF로: 스캔 파일마다 하나, 모든 쪽(학생 지정과 상관없이). 파일 이름의 실명은 코드로 바꾼다.
+let pdfLibReady;
+const loadPdfLib = () => pdfLibReady ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../lib/pdf-lib.min.js'; s.onload = res; s.onerror = () => { pdfLibReady = null; rej(new Error('PDF 만들기 부품을 불러오지 못했어요')); }; document.head.appendChild(s); });
+function safeName(n) { let t = baseName(n); for (const s of S.roster) if (s.name.length >= 2) t = t.split(s.name).join(s.code || '학생'); return t; }
+$('scPdf').addEventListener('click', async () => {
+  const btn = $('scPdf'); btn.disabled = true;
+  try {
+    await loadPdfLib();
+    for (const it of scans()) {
+      const doc = await PDFLib.PDFDocument.create();
+      for (let p = 0; p < it.pages; p++) {
+        $('scZipNote').textContent = `${it.name} 그리는 중 ${p + 1} / ${it.pages}`;
+        const cv = await pageCanvas(it, p, 1600);
+        paintBoxes(cv.getContext('2d'), it, p, cv.width, cv.height);
+        const jpg = await doc.embedJpg(await (await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85))).arrayBuffer());
+        let w = 595.28, h = w * cv.height / cv.width; // A4 폭에 맞추고 높이는 원본 비율
+        if (it.pdf) { const vp = (await it.pdf.getPage(p + 1)).getViewport({ scale: 1 }); w = vp.width; h = vp.height; }
+        doc.addPage([w, h]).drawImage(jpg, { x: 0, y: 0, width: w, height: h });
+      }
+      saveBlob(new Blob([await doc.save()], { type: 'application/pdf' }), `${safeName(it.name)}_이름가림.pdf`);
+    }
+    $('scZipNote').textContent = `이름을 가린 PDF ${scans().length}개를 받았어요.`;
+  } catch (e) { toast('PDF를 만들지 못했어요: ' + (e.message || e)); }
+  finally { scanInfo(); }
+});
 $('scZip').addEventListener('click', async () => {
   const plan = scanPlan(); if (!plan.length) return;
   const btn = $('scZip'); btn.disabled = true;
@@ -715,7 +754,7 @@ $('scZip').addEventListener('click', async () => {
       zip.file(file, await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85)));
     }
     saveBlob(await zip.generateAsync({ type: 'blob' }), `가린그림_${stamp}.zip`);
-    $('scZipNote').textContent = `그림 ${plan.length}장을 받았어요. 압축을 풀어 6번 글과 함께 Claude에 올리세요.`;
+    $('scZipNote').textContent = S.roster.length ? `그림 ${plan.length}장을 받았어요. 압축을 풀어 6번 글과 함께 Claude에 올리세요.` : `그림 ${plan.length}장을 받았어요. 압축을 풀어 Claude에 올리고, 답은 쪽 순서를 보며 직접 옮기세요.`;
     S.scanSaved = true;
   } catch (e) { toast('그림을 만들지 못했어요: ' + (e.message || e)); }
   finally { scanInfo(); refresh(); }
