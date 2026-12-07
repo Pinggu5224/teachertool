@@ -91,6 +91,14 @@ td .issue.bad { color: var(--bad); }
 .ex .pv { max-height: none; }
 .ex .arrow { font-size: 1.4rem; color: var(--muted); }
 @media (max-width: 700px) { .ex { grid-template-columns: 1fr; } .ex .arrow { transform: rotate(90deg); justify-self: center; } }
+/* 스캔본 가리기 */
+.sc-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; }
+.sc-bar .field { flex: 0 0 auto; }
+.sc-pg { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc-wrap { border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); max-height: 72vh; overflow: auto; position: relative; }
+.sc-wrap canvas { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; }
+.sc-who { font-weight: 800; color: var(--accent); }
+.sc-scope { display: inline-flex; gap: 10px; font-size: .88rem; }
 .ui { display: inline-block; padding: 0 .4em; border: 1px solid var(--line); border-radius: 6px; background: var(--sunk); font-weight: 700; font-size: .9em; white-space: nowrap; }
 </style>
 <script src="../lib/xlsx.full.min.js"></script>
@@ -144,9 +152,29 @@ td .issue.bad { color: var(--bad); }
       <h2><span class="n">3</span>학생 자료 <span class="sub">— 수행평가 결과, 관찰 메모, 활동지</span></h2>
       <p class="tip"><b>자료는 여기에만 넣으세요.</b> 6번에서 복사하는 글 안에 이 자료가 (이름을 코드로 바꾼 채) 다 들어가요. 그래서 Claude에는 <b>파일을 따로 올리지 않고</b> 복사한 글만 붙여넣으면 돼요. 실명이 든 원본 파일을 Claude에 올리면 가명 처리한 의미가 없어져요.</p>
       <p class="help">자료에는 학생 이름(엑셀은 이름 칸 대신 번호·학번 칸도 돼요)이 있어야 누구 자료인지 알 수 있어요. 학생마다 파일이 따로면 파일 이름에 학생 이름을 넣어 주세요(예: 김가람_보고서.hwp).</p>
-      <div class="drop" id="dDrop"><b>자료 파일을 넣으세요</b>엑셀·한글(HWP·HWPX)·PDF·워드·텍스트<input type="file" id="dFile" accept=".xlsx,.xls,.csv,.hwp,.hwpx,.pdf,.docx,.txt,.md" multiple hidden></div>
+      <div class="drop" id="dDrop"><b>자료 파일을 넣으세요</b>엑셀·한글(HWP·HWPX)·PDF·워드·텍스트, 스캔본(PDF·사진)<input type="file" id="dFile" accept=".xlsx,.xls,.csv,.hwp,.hwpx,.pdf,.docx,.txt,.md,.jpg,.jpeg,.png" multiple hidden></div>
       <div class="files" id="dFiles"></div>
       <label class="field"><span>메모 (직접 쓰거나 붙여넣기)</span><textarea id="memo" style="min-height:130px" placeholder="김가람: 모둠 발표에서 자료 조사를 맡아…&#10;이나래: 수행평가 보고서에서…"></textarea></label>
+    </div>
+
+    <div class="card" id="scanCard" hidden>
+      <h2><span class="n">3+</span>스캔본 이름 가리기 <span class="sub">— 글자로 읽을 수 없는 스캔 PDF·사진은 이름 칸을 가린 그림으로 보내요</span></h2>
+      <p class="tip"><b>스캔본만은 예외로 그림 파일을 따로 올려요.</b> 그림 속 이름 칸을 마우스로 끌어 네모를 그리면 검게 가려져요. 아래 <b>가린 그림 받기</b>로 받은 그림(파일 이름이 학생 코드)을 6번에서 복사한 글과 함께 Claude 채팅에 올리면 돼요.</p>
+      <div class="sc-bar">
+        <label class="field" id="scSelBox"><span>스캔 파일</span><select id="scSel"></select></label>
+        <div class="field"><span>쪽</span><span class="sc-pg"><button class="btn" id="scPrev" aria-label="앞 쪽">◀</button><span id="scPgNo">1 / 1</span><button class="btn" id="scNext" aria-label="다음 쪽">▶</button></span></div>
+        <label class="field"><span>이 쪽은 누구 것?</span><select id="scWho"></select></label>
+        <label class="field"><span>학생 한 명에 몇 쪽?</span><input type="number" id="scPer" min="1" max="20" value="1" style="width:70px"></label>
+        <button class="btn" id="scAuto">명단 순서대로 나누기</button>
+      </div>
+      <div class="sc-bar">
+        <span class="sc-scope">새로 그리는 네모: <label><input type="radio" name="scScope" value="all" checked> 모든 쪽 같은 자리</label><label><input type="radio" name="scScope" value="one"> 이 쪽만</label></span>
+        <button class="btn" id="scUndo">네모 하나 지우기</button>
+        <span class="help" id="scInfo"></span>
+      </div>
+      <div class="sc-wrap"><canvas id="scCv" width="10" height="10"></canvas></div>
+      <label class="ack" style="font-weight:700;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="scAck"> 모든 쪽을 넘겨 보며 이름(학번·친구 이름 포함)이 보이는 곳이 없는지 확인했어요</label>
+      <div class="sendbar"><button class="btn primary" id="scZip" disabled>가린 그림 받기 (zip)</button><span class="help" id="scZipNote"></span></div>
     </div>
 
     <div class="card">
@@ -184,7 +212,8 @@ td .issue.bad { color: var(--bad); }
         <span class="help" id="sizeNote"></span>
       </div>
       <ol class="howto">
-        <li><b>Claude 채팅용으로 복사</b>를 누르고, claude.ai 새 채팅에 붙여넣어요(Ctrl+V). 요청과 자료가 이 글 하나에 다 들어 있으니 <b>파일은 따로 올리지 않아요.</b></li>
+        <li id="howNoFile"><b>Claude 채팅용으로 복사</b>를 누르고, claude.ai 새 채팅에 붙여넣어요(Ctrl+V). 요청과 자료가 이 글 하나에 다 들어 있으니 <b>파일은 따로 올리지 않아요.</b></li>
+        <li id="howScan" hidden><b>Claude 채팅용으로 복사</b>를 누르고, claude.ai 새 채팅에 붙여넣어요(Ctrl+V). 그리고 3+번에서 받은 zip을 풀어 <b>가린 그림 파일들을 같은 채팅에 끌어다 올려요.</b> 실명이 든 원본 스캔 파일은 올리지 않아요. 그림이 많아 한 번에 안 올라가면 반씩 나눠 보내세요.</li>
         <li>Claude가 답을 다 쓰면, 답 아래의 <b>복사 버튼</b>을 누르거나 답 전체를 끌어서 복사해요.</li>
         <li>이 창으로 돌아와 <b>바로 아래 7번 칸</b>에 붙여넣어요. 이 창은 닫지 말고 그대로 두세요.</li>
       </ol>
@@ -269,6 +298,7 @@ td .issue.bad { color: var(--bad); }
         <p><b>Q. 코드(S-K7QX)만 보고 누구인지 알 수 있나요?</b><br>아니요. 코드는 학년·반·번호가 아니라 명단과 비밀 단어를 섞어 만들어서, 비밀 단어 없이는 누구인지 거꾸로 알아낼 수 없어요.</p>
         <p><b>Q. 비밀 단어를 잊어버렸어요.</b><br>같은 창을 아직 닫지 않았다면 그대로 되돌릴 수 있어요. 창을 닫았다면 새 비밀 단어로 다시 만들어 Claude에 다시 부탁해야 해요.</p>
         <p><b>Q. Claude가 '(자료 없음)'이라고 답했어요.</b><br>보낸 글 안에서 그 학생의 코드를 찾지 못했다는 뜻이에요. 자료에 학생 이름이 없거나(번호도 이름도 없는 표, 이름 없는 활동지), 명단과 이름이 다르면 생겨요. 보내기 전 5번 칸의 <b>'자료에 안 나오는 학생'</b>을 확인하고, 학생마다 파일이 따로면 파일 이름에 학생 이름을 넣어 주세요.</p>
+        <p><b>Q. 스캔본(사진 같은 PDF)은 어떻게 하나요?</b><br>글자로 읽을 수 없어서 그림으로 보내요. 3번에 넣으면 <b>3+ 스캔본 이름 가리기</b> 칸이 생겨요. ① 그림의 이름 칸을 마우스로 끌어 네모를 그리면 모든 쪽의 같은 자리가 검게 가려져요(한 쪽에만 다른 곳에 이름이 있으면 '이 쪽만'으로 그려요). ② 쪽마다 누구 것인지 확인해요. 명단 순서대로 묶여 있으면 '학생 한 명에 몇 쪽?'만 맞추면 돼요. 학생마다 파일이 따로면 파일 이름에 학생 이름을 넣어 주세요. ③ 모든 쪽을 넘겨 본 뒤 확인에 체크하고 <span class="ui">가린 그림 받기</span>. ④ 6번 글을 붙여넣고, 받은 그림들도 같은 채팅에 올려요. 손글씨도 Claude가 읽지만, 이름이 본문에 적혀 있으면 자동으로 못 찾으니 꼭 넘겨 보세요.</p>
         <p><b>Q. 채팅과 Claude Code 중 무엇을 쓰나요?</b><br>보통은 <span class="ui">Claude 채팅용으로 복사</span>가 가장 편해요. 자료가 아주 많거나 Claude Code를 쓰시면 <span class="ui">Claude Code용 폴더(zip)</span>를 받아 폴더째 맡기면 돼요. 결과는 <b>결과/결과.txt</b>로 받아 7번 칸의 '결과 파일 넣기'에 넣어요.</p>
         <p><b>Q. 넣은 명단과 자료가 어딘가에 저장되나요?</b><br>아니요. 이 창 안에서만 쓰고, 창을 닫으면 사라져요. 서버로 보내지도 않아요.</p>
       </section>
@@ -519,6 +549,8 @@ async function rosterChanged() {
   $('rDetails').hidden = !S.roster.length;
   $('rTable').innerHTML = `<thead><tr><th>코드</th><th>이름</th><th>학년·반·번호</th><th>가져온 곳</th></tr></thead><tbody>${[...S.roster].sort((a, b) => (a.g || 0) - (b.g || 0) || (a.b || 0) - (b.b || 0) || (a.n || 0) - (b.n || 0)).map(s => `<tr><td class="num"><b>${s.code}</b></td><td>${esc(s.name)}</td><td>${esc(labelOf(s))}</td><td class="muted small">${esc(s.src)}</td></tr>`).join('')}</tbody>`;
   $('secretState').textContent = $('secret').value.trim() ? '비밀 단어로 코드를 만들었어요' : '비워 두면 이 창을 닫기 전까지만 되돌릴 수 있어요';
+  S.scanSaved = false; // 코드가 바뀌면 그림 파일 이름도 바뀐다
+  scanChanged();
   refresh();
   refreshBack();
 }
@@ -532,13 +564,162 @@ function renderFiles(box, list, onRemove) {
 async function dataFiles(files) {
   for (const f of files) {
     const item = { name: f.name };
-    try { Object.assign(item, await readAny(f)); item.note = item.kind === 'sheet' ? `표 ${item.sheets.length}장` : '글'; }
-    catch (e) { item.error = e.message || '읽지 못했어요'; }
+    try {
+      if (['jpg', 'jpeg', 'png'].includes(extOf(f.name))) Object.assign(item, await loadScan(f));
+      else Object.assign(item, await readAny(f));
+      item.note = item.kind === 'sheet' ? `표 ${item.sheets.length}장` : item.kind === 'scan' ? `스캔본 ${item.pages}쪽 → 3+번에서 이름 가리기` : '글';
+    }
+    catch (e) {
+      // 글자가 없는 PDF(스캔본)는 그림으로 다룬다
+      if (extOf(f.name) === 'pdf' && /스캔본/.test(e.message || '')) {
+        try { Object.assign(item, await loadScan(f)); item.note = `스캔본 ${item.pages}쪽 → 3+번에서 이름 가리기`; }
+        catch (e2) { item.error = e2.message || '읽지 못했어요'; }
+      } else item.error = e.message || '읽지 못했어요';
+    }
     S.datas.push(item);
   }
-  renderFiles($('dFiles'), S.datas, i => { S.datas.splice(i, 1); renderFiles($('dFiles'), S.datas, () => {}); refresh(); });
+  const redraw = () => renderFiles($('dFiles'), S.datas, i => { S.datas.splice(i, 1); redraw(); scanChanged(); refresh(); });
+  redraw();
+  scanChanged();
   refresh();
 }
+
+// ═════════ 스캔본 이름 가리기 ═════════
+// 글자가 없는 PDF·사진은 글로 바꿀 수 없어서, 이름 칸을 검게 가린 그림(파일 이름 = 학생 코드)으로 내보낸다.
+// 네모 좌표는 쪽 크기에 대한 비율(0~1)로 둔다. page가 null이면 모든 쪽에 같은 자리.
+async function loadScan(file) {
+  if (extOf(file.name) === 'pdf') {
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    return { kind: 'scan', pdf, pages: pdf.numPages, boxes: [], assign: [], manual: false };
+  }
+  const img = await createImageBitmap(file);
+  return { kind: 'scan', img, pages: 1, boxes: [], assign: [], manual: false };
+}
+const SC = { idx: 0, page: 0, base: null, drag: null };
+const scans = () => S.datas.filter(d => d.kind === 'scan' && !d.error);
+const rosterSorted = () => [...S.roster].sort((a, b) => (a.g || 0) - (b.g || 0) || (a.b || 0) - (b.b || 0) || (a.n || 0) - (b.n || 0));
+async function pageCanvas(item, p, width) {
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  if (item.pdf) {
+    const page = await item.pdf.getPage(p + 1), vp1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: width / vp1.width });
+    cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  } else {
+    const s = Math.min(1, width / item.img.width);
+    cv.width = Math.round(item.img.width * s); cv.height = Math.round(item.img.height * s);
+    ctx.drawImage(item.img, 0, 0, cv.width, cv.height);
+  }
+  return cv;
+}
+const boxesOn = (item, p) => item.boxes.filter(b => b.page == null || b.page === p);
+function paintBoxes(ctx, item, p, w, h) {
+  ctx.fillStyle = '#000';
+  for (const b of boxesOn(item, p)) ctx.fillRect(Math.floor(b.x * w), Math.floor(b.y * h), Math.ceil(b.w * w) + 1, Math.ceil(b.h * h) + 1);
+}
+// 학생 한 명에 per쪽씩 명단 순서대로. 파일 이름에 명단 학생 이름이 있으면 그 파일 전체를 그 학생에게.
+function autoAssign(item, per) {
+  const list = rosterSorted();
+  const byName = list.find(s => item.name.includes(s.name));
+  item.assign = Array.from({ length: item.pages }, (_, i) => byName ? byName.code : (list[Math.floor(i / per)]?.code || ''));
+}
+function guessPer(item) { const n = S.roster.length; return !n || item.pages < n || item.pages % n ? 1 : item.pages / n; }
+function scanChanged() {
+  const list = scans();
+  $('scanCard').hidden = !list.length;
+  $('howScan').hidden = !list.length; $('howNoFile').hidden = !!list.length;
+  if (!list.length) return;
+  for (const it of list) if (!it.manual) { it.per = it.per || guessPer(it); autoAssign(it, it.per); }
+  if (SC.idx >= list.length) SC.idx = 0;
+  $('scSelBox').hidden = list.length < 2;
+  $('scSel').innerHTML = list.map((it, i) => `<option value="${i}">${esc(it.name)} (${it.pages}쪽)</option>`).join('');
+  $('scSel').value = SC.idx;
+  scanShow();
+}
+async function scanShow() {
+  const it = scans()[SC.idx]; if (!it) return;
+  SC.page = Math.max(0, Math.min(SC.page, it.pages - 1));
+  $('scPgNo').textContent = `${SC.page + 1} / ${it.pages}`;
+  $('scPer').value = it.per || 1;
+  const opts = rosterSorted().map(s => `<option value="${s.code}">${esc(labelOf(s))} ${esc(s.name)}</option>`).join('');
+  $('scWho').innerHTML = `<option value="">(보내지 않음)</option>` + opts;
+  $('scWho').value = it.assign[SC.page] || '';
+  const want = SC.idx + ':' + SC.page;
+  SC.want = want;
+  const base = await pageCanvas(it, SC.page, 1000);
+  if (SC.want !== want) return; // 그리는 사이에 다른 쪽으로 넘어감
+  SC.base = base;
+  scanPaint();
+  scanInfo();
+}
+function scanPaint() {
+  const it = scans()[SC.idx], cv = $('scCv'), b = SC.base; if (!it || !b) return;
+  cv.width = b.width; cv.height = b.height;
+  const ctx = cv.getContext('2d'); ctx.drawImage(b, 0, 0);
+  paintBoxes(ctx, it, SC.page, cv.width, cv.height);
+  if (SC.drag) { const d = SC.drag; ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 3; ctx.strokeRect(d.x0 * cv.width, d.y0 * cv.height, (d.x1 - d.x0) * cv.width, (d.y1 - d.y0) * cv.height); }
+}
+function scanInfo() {
+  const list = scans(), plan = scanPlan();
+  const nBox = list.reduce((a, it) => a + it.boxes.length, 0);
+  const who = new Set(plan.map(x => x.code));
+  $('scInfo').innerHTML = nBox ? `네모 ${nBox}개 · 그림 ${plan.length}장 · 학생 ${who.size}명` : '<b style="color:var(--warn)">이름 칸을 마우스로 끌어 네모를 그려 주세요.</b>';
+  const ok = plan.length > 0 && nBox > 0 && $('scAck').checked;
+  $('scZip').disabled = !ok;
+  $('scZipNote').textContent = !nBox ? '' : !$('scAck').checked ? '위 확인에 체크하면 받을 수 있어요.' : '';
+}
+// 내보낼 그림 목록: 학생 코드별로 1, 2, 3… 번호를 붙인다(6번 글에도 같은 이름이 들어간다).
+function scanPlan() {
+  const out = [], cnt = new Map();
+  scans().forEach(it => it.assign.forEach((code, p) => {
+    if (!code || !S.codes.has(code)) return;
+    const k = (cnt.get(code) || 0) + 1; cnt.set(code, k);
+    out.push({ it, p, code, file: `${code}_${k}.jpg` });
+  }));
+  return out;
+}
+$('scSel').addEventListener('change', () => { SC.idx = +$('scSel').value; SC.page = 0; scanShow(); });
+$('scPrev').addEventListener('click', () => { if (SC.page > 0) { SC.page--; scanShow(); } });
+$('scNext').addEventListener('click', () => { const it = scans()[SC.idx]; if (it && SC.page < it.pages - 1) { SC.page++; scanShow(); } });
+$('scWho').addEventListener('change', () => { const it = scans()[SC.idx]; it.assign[SC.page] = $('scWho').value; it.manual = true; scanInfo(); refresh(); });
+$('scAuto').addEventListener('click', () => { const it = scans()[SC.idx]; it.per = Math.max(1, +$('scPer').value || 1); autoAssign(it, it.per); it.manual = true; scanShow(); refresh(); });
+$('scUndo').addEventListener('click', () => { const it = scans()[SC.idx]; if (!it) return; const i = it.boxes.map((b, k) => [b, k]).filter(([b]) => b.page == null || b.page === SC.page).pop(); if (i) it.boxes.splice(i[1], 1); scanPaint(); scanInfo(); });
+$('scAck').addEventListener('change', () => { scanInfo(); refresh(); });
+{
+  const cv = $('scCv');
+  const pos = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  cv.addEventListener('pointerdown', e => { if (!SC.base) return; const [x, y] = pos(e); SC.drag = { x0: x, y0: y, x1: x, y1: y }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!SC.drag) return; const [x, y] = pos(e); SC.drag.x1 = x; SC.drag.y1 = y; scanPaint(); });
+  cv.addEventListener('pointerup', () => {
+    const d = SC.drag; SC.drag = null; if (!d) return;
+    const x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1), w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);
+    if (w > 0.005 && h > 0.005) {
+      const it = scans()[SC.idx], one = document.querySelector('input[name=scScope]:checked').value === 'one';
+      it.boxes.push({ x, y, w, h, page: one ? SC.page : null });
+      $('scAck').checked = false; // 네모가 바뀌면 다시 확인
+    }
+    scanPaint(); scanInfo(); refresh();
+  });
+}
+$('scZip').addEventListener('click', async () => {
+  const plan = scanPlan(); if (!plan.length) return;
+  const btn = $('scZip'); btn.disabled = true;
+  try {
+    const zip = new JSZip(), d = new Date(), stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    for (let i = 0; i < plan.length; i++) {
+      const { it, p, file } = plan[i];
+      $('scZipNote').textContent = `그리는 중 ${i + 1} / ${plan.length}`;
+      const cv = await pageCanvas(it, p, 1600);
+      paintBoxes(cv.getContext('2d'), it, p, cv.width, cv.height);
+      zip.file(file, await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85)));
+    }
+    saveBlob(await zip.generateAsync({ type: 'blob' }), `가린그림_${stamp}.zip`);
+    $('scZipNote').textContent = `그림 ${plan.length}장을 받았어요. 압축을 풀어 6번 글과 함께 Claude에 올리세요.`;
+    S.scanSaved = true;
+  } catch (e) { toast('그림을 만들지 못했어요: ' + (e.message || e)); }
+  finally { scanInfo(); refresh(); }
+});
 dropZone($('dDrop'), $('dFile'), dataFiles);
 let mTimer; for (const id of ['memo', 'ask', 'subject']) $(id).addEventListener('input', () => { clearTimeout(mTimer); mTimer = setTimeout(refresh, 250); });
 $('field').addEventListener('change', refresh);
@@ -657,7 +838,7 @@ function convertAll() {
   // 파일 이름에도 학생 이름이 있을 수 있다(예: 김가람_보고서.hwp). 코드로 바꿔야 실명이 안 나가고, Claude도 누구 자료인지 안다.
   const nameOfFile = n => plain(eng.apply(baseName(n)));
   for (const d of S.datas) {
-    if (d.error) continue;
+    if (d.error || d.kind === 'scan') continue;
     if (d.kind === 'sheet') for (const sh of d.sheets) {
       const g = convertGrid(sh.grid, eng, notes, `${nameOfFile(d.name)} [${sh.name}]`);
       if (g.some(r => r.some(v => String(v).trim()))) parts.push({ name: `${nameOfFile(d.name)}${d.sheets.length > 1 ? ' - ' + plain(eng.apply(sh.name)) : ''}`, kind: 'sheet', grid: g, text: gridText(g) });
@@ -667,6 +848,12 @@ function convertAll() {
   for (const p of parts) {
     const codes = [...new Set(p.name.match(/S-[A-Z0-9]{4,6}/g) || [])];
     if (p.kind === 'text' && codes.length === 1 && !plain(p.text).includes(codes[0])) p.text = `${codes[0]}의 자료\n` + p.text;
+  }
+  // 스캔본: 그림은 따로 올리므로 글에는 어느 그림이 어느 학생 것인지만 적는다.
+  const plan = scanPlan();
+  if (plan.length) {
+    const by = new Map(); for (const x of plan) by.set(x.code, [...(by.get(x.code) || []), x.file]);
+    parts.push({ name: '스캔 그림 (함께 올린 그림 파일)', kind: 'scan', text: ['함께 올린 그림 파일은 학생 활동지를 스캔한 것입니다. 파일 이름 앞부분이 학생 코드이고, 이름 칸은 검게 가렸습니다. 그림 속 글씨를 읽어 그 학생의 자료로 써 주세요.', ...[...by].map(([c, fs]) => `${c}: ${fs.join(', ')}`)].join('\n') });
   }
   const memo = $('memo').value.trim(); if (memo) parts.push({ name: '메모', kind: 'text', text: eng.apply(memo) });
   const ask = eng.apply($('ask').value.trim()), subject = eng.apply($('subject').value.trim());
@@ -735,6 +922,11 @@ function finalCheck() {
   const sens = [...S.result.eng.hits.values()].filter(h => h.kind === 'sens' && !h.on);
   if (sens.length) warn.push(`민감 정보로 보이는 말 ${sens.reduce((a, h) => a + h.n, 0)}곳이 그대로 있어요(${sens.slice(0, 5).map(h => h.from).join(', ')}). 생기부에 필요한 내용인지 확인해 주세요.`);
   const longNum = [...out.matchAll(/(?<![\d-])\d{6,}(?![\d-])/g)].map(m => m[0]);
+  if (scans().length) {
+    if (!scanPlan().length) warn.push('스캔본이 있는데 어느 학생 것인지 정하지 않았어요(3+번 칸).');
+    else if (!$('scAck').checked) warn.push('스캔본을 모든 쪽 넘겨 보며 이름이 가려졌는지 확인하지 않았어요(3+번 칸 체크).');
+    else if (!S.scanSaved) warn.push("스캔본 그림을 아직 받지 않았어요. 3+번의 '가린 그림 받기'로 받아 이 글과 함께 올리세요.");
+  }
   if (longNum.length) warn.push(`긴 숫자 ${longNum.length}개가 있어요(${longNum.slice(0, 3).join(', ')}). 개인번호가 아닌지 확인해 주세요.`);
   return { warn, size: out.length };
 }

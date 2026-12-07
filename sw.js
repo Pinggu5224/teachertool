@@ -1,7 +1,7 @@
 // 업무도우미 서비스 워커 · © 2026 Kang SeongHo
 // 앱 파일을 저장해 두어 인터넷이 끊겨도 열리게 한다. 서비스 워커 자체가 바뀌면 '새 버전' 안내를 띄운다.
 // 버전을 올릴 때 version.js와 함께 CACHE 이름을 바꾼다.
-const CACHE = 'udesk-0.6.9';
+const CACHE = 'udesk-0.6.10';
 // 라이브러리(lib/)와 글꼴 CDN은 파일이 바뀌지 않으므로 판이 바뀌어도 지우지 않는 따로 된 저장소에 둔다.
 // (v0.6.8까지는 판을 올릴 때마다 지워져서, 새 판 첫 화면이 큰 라이브러리 1~3MB를 다시 받느라 하얗게 오래 멈췄다. 2026-12-07)
 const KEEP = 'udesklib-1';
@@ -48,7 +48,15 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(KEEP).then(async c => {
       const hit = await c.match(e.request, { ignoreSearch: url.origin === location.origin });
       if (hit) return hit;
-      const res = await fetch(e.request);
+      // 받기에 실패하면(느린 학교 망 등) 주소로 한 번 더 받고, 그래도 안 되면 옛 판 저장소에 남은 것이라도 쓴다.
+      let res;
+      try { res = await fetch(e.request); } catch (err) {
+        try { res = await fetch(url.href, { cache: 'reload' }); } catch (err2) {
+          const any = await caches.match(e.request, { ignoreSearch: true });
+          if (any) return any;
+          throw err2;
+        }
+      }
       if (res.ok || res.type === 'opaque') c.put(e.request, res.clone());
       return res;
     }));
